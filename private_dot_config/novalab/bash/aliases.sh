@@ -39,3 +39,10 @@ if command -v kubecolor >/dev/null 2>&1; then
   alias kga='kubecolor get all --all-namespaces'
   alias kgp='kubecolor get pods --all-namespaces -o wide'
 fi
+
+# Hermes authenticated dashboard (ZGX profile).
+if [[ "${NOVALAB_HOST_PROFILE:-}" == "zgx" ]] &&
+  command -v hermes >/dev/null 2>&1
+then
+  alias hermes-dash='HERMES_DASHBOARD_PUBLIC_URL=https://hermes.caliconet.lab hermes dashboard --host 127.0.0.1 --port 9119 --no-open'
+fi
