@@ -210,6 +210,7 @@ sudo
 tar
 tmux
 vim
+ripgrep
 "
 
 bootstrap_native_preview() {
@@ -226,7 +227,7 @@ Bootstrap:
 
 Native package policies:
   Named Debian-family profiles: full package baseline below
-  any on Debian-family Linux:   build-essential, libatomic1
+  any on Debian-family Linux:   build-essential, libatomic1, ripgrep
   any on other Linux:           externally managed
 
 Named-profile package baseline:
@@ -312,7 +313,7 @@ bootstrap_enhanced_preview() {
         "Named Debian-family profiles: full package baseline"
 
     bootstrap_ui_call nl_ui_status info \
-        "any on Debian-family Linux: build-essential, libatomic1"
+        "any on Debian-family Linux: build-essential, libatomic1, ripgrep"
 
     bootstrap_ui_call nl_ui_status info \
         "any on other Linux: externally managed"
@@ -531,11 +532,11 @@ bootstrap_ui_call nl_ui_resolved_host_identity "$profile" "$repo_root"
 
 bootstrap_ui_call nl_ui_stage_begin "NATIVE PREREQUISITES"
 
-# Generic Linux hosts install only required toolchain prerequisites.
+# Generic Linux hosts install minimal prerequisites and system ripgrep.
 # Named hosts continue using the existing Debian-family baseline.
 case "$profile" in
 any)
-    # Manage only prerequisites required by the shared Mise toolchain.
+    # Manage toolchain prerequisites and privileged diagnostic tooling.
     # Do not install the full infrastructure package baseline.
     case "${ID:-}" in
         debian|ubuntu|raspbian)
@@ -545,12 +546,13 @@ any)
             command -v apt-get >/dev/null 2>&1 ||
                 die "apt-get is unavailable on this Debian-family host"
 
-            printf '==> Installing generic Linux toolchain prerequisites\n'
+            printf '==> Installing generic Linux native prerequisites\n'
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends \
                 build-essential \
-                libatomic1
-            bootstrap_ui_call nl_ui_stage_pass "Toolchain prerequisites converged."
+                libatomic1 \
+                ripgrep
+            bootstrap_ui_call nl_ui_stage_pass "Generic native prerequisites converged."
             ;;
         *)
             command -v cc >/dev/null 2>&1 ||

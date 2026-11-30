@@ -145,7 +145,7 @@ Bootstrap:
 
 Native package policies:
   Named Debian-family profiles: full package baseline below
-  any on Debian-family Linux:   build-essential, libatomic1
+  any on Debian-family Linux:   build-essential, libatomic1, ripgrep
   any on other Linux:           externally managed
 
 Named-profile package baseline:
@@ -162,6 +162,7 @@ Named-profile package baseline:
   - tar
   - tmux
   - vim
+  - ripgrep
 
 Portable tools:
   Managed by the pinned Mise configuration after ChezMoi enrollment.

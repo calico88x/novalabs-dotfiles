@@ -227,7 +227,7 @@ flowchart TD
 
 | Profile | Host identity | Platform | Runtime policy | Status |
 |---|---|---|---|---|
-| `any` | Any hostname | Linux AMD64/ARM64 | Shared userland tools; no native package management | Ready for testing |
+| `any` | Any hostname | Linux AMD64/ARM64 | Shared userland tools; minimal native prerequisites | Ready for testing |
 | `proxmox` | `nova` | Debian AMD64 | no Docker | migrated |
 | `docker` | `docker` | Debian/Ubuntu AMD64 | Docker external; LazyDocker managed | migrated |
 | `pihole` | `pihole`, `pihole2` | Debian/Raspbian AMD64 | no Docker | migrated |
@@ -263,7 +263,7 @@ registration or host-specific configuration is required.
 - Required compilation tools for source-built applications
 - Network access for initial tool installation
 
-The generic bootstrap installs only the native prerequisites required by the shared mise toolchain. On Debian-family distributions, these are currently `build-essential` and `libatomic1`, installed through APT before ChezMoi configuration is applied.
+The generic bootstrap installs minimal native prerequisites for the shared Mise toolchain and privileged diagnostics. On Debian-family distributions, these are currently `build-essential`, `libatomic1`, and `ripgrep`, installed through APT before ChezMoi configuration is applied.
 
 On other Linux distributions, native dependencies remain externally managed. Install a compatible C build toolchain and the `libatomic.so.1` runtime library using the distribution's package manager.
 
@@ -535,7 +535,7 @@ echo "$NOVALAB_HOST_PROFILE"
 For an unregistered Linux machine, choose `any`. This applies the
 shared NovaLabs configuration without requiring a dedicated host
 definition. Unlike named Debian-family profiles, `any` converges only
-`build-essential` and `libatomic1` on Debian-family Linux. On other Linux
+`build-essential`, `libatomic1`, and `ripgrep` on Debian-family Linux. On other Linux
 distributions, native dependencies are externally managed.
 
 ### High-scrutiny enrollment
@@ -1129,11 +1129,46 @@ sudo
 tar
 tmux
 vim
+ripgrep
 ```
 
 Native packages are converged with `apt-get`.
 
 This layer is for OS-level prerequisites and tools that should remain distribution-managed. Portable CLI tools should normally use Mise instead.
+
+### Ripgrep privilege-boundary policy
+
+Ripgrep intentionally has two independently managed installations
+on Debian-family Linux hosts:
+
+| Execution context | Owner | Version policy |
+|---|---|---|
+| Interactive userland | Mise | Exact application catalog pin |
+| Privileged administration | APT | Distribution-managed |
+
+The Mise installation remains preferred in the user's shell.
+The native package provides a system-owned executable at
+`/usr/bin/rg` for privileged infrastructure diagnostics.
+
+Both named infrastructure profiles and the generic `any`
+profile converge the native ripgrep package on Debian-family
+Linux.
+
+On other Linux distributions, system ripgrep remains externally
+managed. OPNsense remains stage-only.
+
+Do not modify sudo's secure PATH, link system executables to
+user-writable Mise installations, or execute user-owned
+ripgrep binaries with root privileges.
+
+Verify both execution contexts independently:
+
+    command -v rg
+    rg --version
+    sudo sh -c 'command -v rg && rg --version'
+
+Different versions are expected when the distribution package
+differs from the pinned Mise release.
 
 ## Proxmox — Chronytop
 
