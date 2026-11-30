@@ -34,11 +34,6 @@ elif [[ -x "${HOME}/.local/bin/mise" ]]; then
   eval "$("${HOME}/.local/bin/mise" activate bash)"
 fi
 
-if [[ -r "${_novalab_bash_dir}/aliases.sh" ]]; then
-  # shellcheck disable=SC1090
-  source "${_novalab_bash_dir}/aliases.sh"
-fi
-
 # Expose the canonical NovaLabs host profile to the interactive environment.
 _novalab_host_file="${XDG_CONFIG_HOME}/novalab/host"
 
@@ -54,6 +49,11 @@ if [[ -z "${NOVALAB_HOST_PROFILE:-}" ]]; then
 fi
 
 export NOVALAB_HOST_PROFILE
+
+if [[ -r "${_novalab_bash_dir}/aliases.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "${_novalab_bash_dir}/aliases.sh"
+fi
 
 # Starship is provided by Mise on managed hosts.
 if command -v starship >/dev/null 2>&1; then

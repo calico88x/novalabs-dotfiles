@@ -754,6 +754,25 @@ Common mappings:
 | `private_dot_config/lazyjournal/create_config.yml.tmpl` | `~/.config/lazyjournal/config.yml` (create-only) |
 | `private_dot_config/netdoc/create_theme.tmpl` | `~/.config/netdoc/theme` (create-only) |
 
+### Host-specific shell aliases
+
+The canonical NovaLabs host profile is initialized before
+loading shared Bash aliases, allowing aliases to be scoped
+to individual host profiles.
+
+| Alias | Host profile | Required executable | Purpose |
+|---|---|---|---|
+| `hermes-dash` | `zgx` | `hermes` | Launch the authenticated Hermes Dashboard |
+
+The Hermes Dashboard alias preserves its loopback binding,
+manual foreground lifecycle, and process-scoped public URL.
+
+It does not export persistent environment variables,
+configure credentials, or start the dashboard automatically.
+
+Authentication credentials remain outside the dotfiles
+repository.
+
 ### Bash and Git are modifier-managed
 
 NovaLabs intentionally does **not** own the entire `~/.bashrc` or `~/.gitconfig`.
