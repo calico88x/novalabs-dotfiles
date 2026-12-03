@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # Validate the optional bootstrap presentation adapter.
 # No real bootstrap operations are performed.

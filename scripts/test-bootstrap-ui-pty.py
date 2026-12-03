@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Validate NovaLabs bootstrap presentation using real pseudo-terminals.
 

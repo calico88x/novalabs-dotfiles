@@ -1,0 +1,218 @@
+# Workflow name displayed in the Forgejo Actions UI.
+name: NovaLabs Dotfiles CI
+
+# Events that trigger workflow execution.
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "docs/**"
+      - "refactor/**"
+  workflow_dispatch:
+
+# Restrict the workflow token to read-only repository contents.
+permissions:
+  contents: read
+
+# Independent jobs may execute concurrently when runner capacity permits.
+jobs:
+  static-validation:
+    name: Static validation
+    runs-on: novalabs-linux-amd64
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Provision validation dependencies
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            busybox \
+            python3
+
+      - name: Static repository validation
+        shell: bash
+        run: bash scripts/validate-static.sh
+
+      - name: Git whitespace validation
+        shell: bash
+        run: git diff --check HEAD^ HEAD
+
+  configuration-regression:
+    name: Configuration regression
+    runs-on: novalabs-linux-amd64
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Provision Python dependencies
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3 \
+            python3-yaml
+
+      - name: Provision pinned ChezMoi
+        shell: bash
+        env:
+          CHEZMOI_VERSION: "2.72.1"
+          CHEZMOI_SHA256: "9f97d32caca166e5c92160ec3a9325519809c38963121cef38173142065c981f"
+        run: |
+          set -euo pipefail
+
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$temp_dir"' EXIT
+
+          artifact="chezmoi_${CHEZMOI_VERSION}_linux-glibc_amd64.tar.gz"
+          url="https://github.com/twpayne/chezmoi/releases/download/v${CHEZMOI_VERSION}/${artifact}"
+
+          cd "$temp_dir"
+
+          curl --fail --silent --show-error --location \
+            --retry 3 \
+            --output "$artifact" \
+            "$url"
+
+          printf '%s  %s\n' "$CHEZMOI_SHA256" "$artifact" |
+            sha256sum --check --strict
+
+          tar -xzf "$artifact" chezmoi
+
+          install -m 0755 chezmoi /usr/local/bin/chezmoi
+
+          chezmoi --version
+          python3 --version
+          python3 -c 'import yaml; print("PyYAML:", yaml.__version__)'
+
+      - name: Configuration regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test_root="$(mktemp -d)"
+          trap 'rm -rf -- "$test_root"' EXIT
+
+          mkdir -p "$test_root/repository" "$test_root/home"
+
+          # Copy only the committed repository contents.
+          git archive HEAD | tar -x -C "$test_root/repository"
+
+          # Give the isolated test workspace to the unprivileged user.
+          chown -R node:node "$test_root"
+
+          runuser -u node -- env -i \
+            HOME="$test_root/home" \
+            PATH="/usr/local/bin:/usr/bin:/bin" \
+            LANG="C.UTF-8" \
+            LC_ALL="C.UTF-8" \
+            CI=true \
+            bash -euo pipefail -c '
+              cd "$1"
+
+              printf "\n=== Execution identity ===\n"
+              id
+              test "$(id -u)" -ne 0
+
+              printf "\n=== Application catalog ===\n"
+              python3 scripts/test-app-catalog.py
+
+              printf "\n=== Theme catalog ===\n"
+              python3 scripts/test-theme-catalog.py
+
+              printf "\n=== Theme environment ===\n"
+              bash scripts/test-theme-env.sh
+
+              printf "\n=== Filesystem permissions ===\n"
+              bash scripts/test-theme-permissions.sh
+
+              printf "\nRESULT: Configuration regression PASSED\n"
+            ' regression "$test_root/repository"
+
+  bootstrap-regression:
+    name: Bootstrap regression
+    runs-on: novalabs-linux-amd64
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Provision bootstrap test dependencies
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3
+
+      - name: Bootstrap regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test_root="$(mktemp -d)"
+          trap 'rm -rf -- "$test_root"' EXIT
+
+          mkdir -p "$test_root/repository" "$test_root/home"
+
+          # Test only the committed repository contents.
+          git archive HEAD | tar -x -C "$test_root/repository"
+
+          # Execute the bootstrap tests as a normal Linux user.
+          chown -R node:node "$test_root"
+
+          runuser -u node -- env -i \
+            HOME="$test_root/home" \
+            PATH="/usr/local/bin:/usr/bin:/bin" \
+            LANG="C.UTF-8" \
+            LC_ALL="C.UTF-8" \
+            CI=true \
+            bash -euo pipefail -c '
+              cd "$1"
+
+              printf "\n=== Execution identity ===\n"
+              id
+              test "$(id -u)" -ne 0
+
+              printf "\n=== Bootstrap presentation ===\n"
+              bash scripts/test-bootstrap-ui.sh
+
+              printf "\n=== Pseudo-terminal presentation ===\n"
+              python3 scripts/test-bootstrap-ui-pty.py
+
+              printf "\n=== Presentation adapter ===\n"
+              bash scripts/test-bootstrap-adapter.sh
+
+              printf "\n=== Installer integration ===\n"
+              bash scripts/test-bootstrap-integration.sh
+
+              printf "\n=== Bootstrap runtime and lifecycle ===\n"
+              bash scripts/test-bootstrap-runtime.sh
+
+              printf "\nRESULT: Bootstrap regression PASSED\n"
+            ' regression "$test_root/repository"
+
+# Dotfiles requests an execution capability.
+# NovaLabs CI supplies it.

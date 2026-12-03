@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # Validate NovaLabs bootstrap branding and presentation.
 # No installation or system mutation is performed.
