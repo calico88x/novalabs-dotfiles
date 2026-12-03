@@ -207,8 +207,15 @@ def test_profile(catalog, hosts, profile, with_docker=False):
         f"{label}: LazyDocker enrollment policy violation",
     )
 
-    # Verify LazyDocker configuration and installation agree.
+
+    # Render the destination exclusion policy.
     ignored = render(IGNORE_TEMPLATE, profile, with_docker)
+
+    ignore_paths = {
+        line.strip()
+        for line in ignored.splitlines()
+        if line.strip() and not line.startswith("#")
+    }
 
     # CI infrastructure must remain repository-only for every profile.
     for path in (
@@ -220,6 +227,7 @@ def test_profile(catalog, hosts, profile, with_docker=False):
             f"{label}: CI workflow exclusion missing: {path}",
         )
 
+    # Verify LazyDocker configuration and installation agree.
     expected_ignored = LAZYDOCKER not in actual
 
     for path in (
