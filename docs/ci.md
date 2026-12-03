@@ -139,6 +139,66 @@ distribution package repositories.
 
 Workflow files are excluded from ChezMoi reconciliation.
 
+## Configuration regression
+
+The configuration regression job validates application policy,
+theme rendering, shell environment activation, filesystem
+permissions and reconciliation idempotency.
+
+### Dependencies
+
+- Python 3.11 or newer.
+- PyYAML.
+- ChezMoi 2.72.1.
+- Bash and standard Linux filesystem utilities.
+
+Python and PyYAML are provisioned through the distribution
+package manager inside the disposable job container.
+
+ChezMoi is downloaded from its pinned upstream release.
+
+Artifact:
+
+    chezmoi_2.72.1_linux-glibc_amd64.tar.gz
+
+Expected SHA-256:
+
+    9f97d32caca166e5c92160ec3a9325519809c38963121cef38173142065c981f
+
+The artifact must pass checksum verification before extraction
+and installation.
+
+### Execution isolation
+
+Dependency provisioning runs as container root.
+
+Regression tests run as the unprivileged node user against an
+isolated temporary copy of the committed repository.
+
+The test process receives a clean environment and temporary HOME.
+The temporary workspace is removed when the orchestration shell
+exits.
+
+No managed host configuration or production application state
+is modified.
+
+### Local regression commands
+
+Run the following commands from a normal-user Linux development
+environment with the required dependencies installed:
+
+    python3 scripts/test-app-catalog.py
+    python3 scripts/test-theme-catalog.py
+    bash scripts/test-theme-env.sh
+    bash scripts/test-theme-permissions.sh
+
+### Acceptance status
+
+Configuration regression automation has been implemented.
+Remote execution acceptance remains pending.
+
+Bootstrap regression automation remains pending.
+
 ### Limitations
 
 Static validation covers the currently defined source inventory.
