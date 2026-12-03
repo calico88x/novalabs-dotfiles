@@ -309,6 +309,61 @@ runner configuration were required.
 
 These tests do not establish native fleet deployment acceptance.
 
+## Negative acceptance testing
+
+Controlled negative acceptance testing was performed on
+December 3, 2026, using independent experimental branches
+derived from the accepted CI implementation at `98d833b`.
+
+Neither experiment modifies the authoritative main branch
+or the healthy CI implementation branch.
+
+### Static source defect
+
+- Branch: `feat/ci-negative-static`
+- Commit: `b0cf7ce`
+- Defect: intentionally malformed Bash syntax
+- Local static validation: 23 passed, 1 failed
+- Remote static validation: 23 passed, 1 failed
+- ShellCheck diagnostics: SC1072 and SC1073
+- Validation exit status: 1
+- Forgejo job result: failure
+
+The static validator automatically discovered the defective
+script and continued validating the remaining source files
+before returning an unsuccessful aggregate result.
+
+### Application policy defect
+
+- Branch: `feat/ci-negative-config`
+- Commit: `9379f2b`
+- Runner task: 20
+- Defect: removal of LazyDocker eligibility from the any profile
+- Local static validation: 23/23 passed
+- ChezMoi artifact checksum: verified
+- Configuration regression: failed as expected
+- Validation exit status: 1
+- Forgejo job result: failure
+- Telegram workflow failure notification: received
+
+The application catalog remained syntactically valid.
+The independent application eligibility assertion detected
+the incorrect deployment policy.
+
+### Acceptance conclusion
+
+Both intentional defect detection mechanisms behaved
+as expected.
+
+Static source validation and functional configuration
+regression provide complementary quality controls.
+
+No production host reconciliation was performed during
+either experiment.
+
+Experimental branches must not be merged into main or
+the healthy CI implementation branch.
+
 ### Limitations
 
 Static validation covers the currently defined source inventory.
