@@ -36,6 +36,16 @@ cp -R -- "$ROOT/.chezmoidata" "$SOURCE/.chezmoidata"
 cp -R -- "$ROOT/.chezmoitemplates" "$SOURCE/.chezmoitemplates"
 cp -- "$ROOT/.chezmoiignore.tmpl" "$SOURCE/.chezmoiignore.tmpl"
 
+# Include repository CI workflows in the isolated source fixture.
+cp -R -- "$ROOT/.forgejo" "$SOURCE/.forgejo"
+
+# Exercise the explicit target-path exclusion independently of
+# ChezMoi's handling of dot-prefixed source directories.
+mkdir -p "$SOURCE/dot_forgejo/workflows"
+
+printf '%s\n' 'CI workflow exclusion sentinel' \
+  > "$SOURCE/dot_forgejo/workflows/exclusion-sentinel.txt"
+
 mkdir -p "$SOURCE/private_dot_config/novalab"
 
 cp -R -- \
@@ -258,5 +268,46 @@ check_convergence
 
 printf 'PASS: Application theme subtrees excluded on OPNsense\n'
 
+# Scenario 7: CI workflows must not be deployed on any profile.
+for profile in \
+  any proxmox docker pihole ubuntulab \
+  lovelace worker1 zgx opnsense
+do
+  set_profile "$profile"
+  reset_destination
+
+  run_chezmoi apply --force
+
+  check_absent "$DESTINATION/.forgejo"
+  check_convergence
+done
+
+printf 'PASS: CI workflow exclusion across all nine profiles\n'
+
+# Scenario 8: Existing user-owned CI files must remain untouched.
+set_profile any
+reset_destination
+
+mkdir -p "$DESTINATION/.forgejo/workflows"
+
+CI_USER_FILE="$DESTINATION/.forgejo/workflows/exclusion-sentinel.txt"
+
+printf '%s\n' 'Existing user-owned workflow' > "$CI_USER_FILE"
+chmod 600 "$CI_USER_FILE"
+
+CI_USER_HASH="$(sha256sum "$CI_USER_FILE")"
+
+run_chezmoi apply --force
+
+check_mode "$CI_USER_FILE" 600
+
+[[ "$(sha256sum "$CI_USER_FILE")" == "$CI_USER_HASH" ]] ||
+  fail "Existing user-owned CI workflow was modified"
+
+check_absent "$DESTINATION/.forgejo/workflows/ci.yaml"
+check_convergence
+
+printf 'PASS: Existing user-owned CI workflows preserved\n'
+
 printf '%s\n' '============================================================'
-printf 'PASS: 6 filesystem scenarios validated\n'
+printf 'PASS: 8 filesystem scenarios validated\n'

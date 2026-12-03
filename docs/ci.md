@@ -47,12 +47,6 @@ The initial AMD64 WSL validation passed all 23 files:
 - 12 Bash files, including the validation entry point.
 - 5 Python files.
 
-The static validation entry point is integrated with Forgejo
-Actions. Remote execution acceptance remains pending.
-
-Automated configuration and bootstrap regression suite
-integration remains pending.
-
 ### Remote static validation acceptance
 
 The initial Forgejo Actions execution passed on December 3, 2026.
@@ -85,9 +79,6 @@ resource consumption during the job.
 
 No modifications to the shared runner configuration or execution
 image were required.
-
-Automated configuration and bootstrap regression suite
-integration remains pending.
 
 ## Forgejo Actions
 
@@ -363,6 +354,32 @@ either experiment.
 
 Experimental branches must not be merged into main or
 the healthy CI implementation branch.
+
+## Repository-only workflow exclusion
+
+Forgejo Actions workflow files are repository infrastructure
+and must never be deployed into managed host home directories.
+
+The `.chezmoiignore.tmpl` template unconditionally excludes
+the `.forgejo/` directory and its descendants.
+
+The application catalog regression verifies both exclusion
+patterns across all ten enrollment scenarios.
+
+The filesystem regression includes actual repository workflow
+files and a synthetic managed source entry targeting `.forgejo`.
+
+The extended filesystem suite verifies:
+
+- Workflow exclusion across all nine host profiles.
+- Preservation of existing user-owned CI workflow files.
+- Absence of unexpected workflow deployment.
+- Reconciliation idempotency.
+
+The filesystem regression baseline is eight scenarios.
+
+Remote acceptance of the extended workflow exclusion tests
+remains pending.
 
 ### Limitations
 
