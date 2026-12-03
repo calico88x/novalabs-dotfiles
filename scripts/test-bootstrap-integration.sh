@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # Validate the production bootstrap presentation integration.
 #

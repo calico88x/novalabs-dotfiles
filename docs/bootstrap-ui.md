@@ -1220,6 +1220,18 @@ shebang at byte zero. Commit `35a1946` was merged through PR #23 at
 ash syntax validation. ShellCheck POSIX-mode review identified no errors;
 remaining warnings and informational findings were reviewed.
 
+The subsequent CI onboarding audit identified leading blank lines
+before the shebangs in three Bash regression scripts and the Python
+PTY presentation suite. All four entry points were corrected without
+changing their execution logic.
+
+AMD64 Ubuntu WSL validation confirmed:
+
+- All 17 non-templated shell files passed interpreter-aware syntax
+  and error-level ShellCheck validation.
+- All five Python files passed syntax and shebang validation.
+- All 88 affected bootstrap regression checkpoints passed.
+
 Python remains a development-only dependency.
 
 ### Acceptance record
