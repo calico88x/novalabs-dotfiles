@@ -1,0 +1,55 @@
+# This is the name of the workflow as it will appear in the Forgejo Actions UI.
+name: NovaLabs Dotfiles CI
+
+# These are events that will trigger execution of the workflow.
+on:
+  push:
+    # These are the branches that will trigger automatic execution of the workflow (on push events).
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "docs/**"
+      - "refactor/**"
+  workflow_dispatch:
+
+# Restricts the worflow token to read-only for repo contents. (Security best practice)
+permissions:
+  contents: read
+
+# Declares independent execution units (jobs) that will run in parallel.
+jobs:
+  static-validation:
+    name: Static validation
+    # Selects the execution environment for the job.
+    runs-on: novalabs-linux-amd64
+    # Limits the job execution time.
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        # Executes a reusable action.
+        uses: https://data.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        # Supplies input parameters to the action.
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Provision validation dependencies
+        shell: bash
+        # Executes commands inside the job container.
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            busybox \
+            python3
+
+      - name: Static repository validation
+        shell: bash
+        run: bash scripts/validate-static.sh
+
+      - name: Git whitespace validation
+        shell: bash
+        run: git diff --check HEAD^ HEAD
+
+# Dotfiles requests an execution capability. NovaLabs CI supplies it.

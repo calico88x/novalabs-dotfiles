@@ -47,8 +47,61 @@ The initial AMD64 WSL validation passed all 23 files:
 - 12 Bash files, including the validation entry point.
 - 5 Python files.
 
-Forgejo Actions integration and automated regression suite
-execution remain pending.
+The static validation entry point is integrated with Forgejo
+Actions. Remote execution acceptance remains pending.
+
+Automated configuration and bootstrap regression suite
+integration remains pending.
+
+## Forgejo Actions
+
+The workflow is defined in `.forgejo/workflows/ci.yaml`.
+
+### Execution environment
+
+The workflow consumes the shared NovaLabs CI platform through
+the `novalabs-linux-amd64` runner label.
+
+The general-purpose execution environment provides Bash, Dash,
+Git, Node.js and ShellCheck.
+
+BusyBox and Python are provisioned inside the disposable job
+container using the distribution package manager.
+
+Dependency provisioning does not modify the persistent runner,
+the shared job image or any managed NovaLabs host.
+
+### Workflow triggers
+
+Static validation runs on pushes to main and supported
+development branch patterns.
+
+Manual execution is supported through workflow_dispatch.
+
+Pull request event triggers and mandatory merge checks
+remain pending trust-boundary and pipeline acceptance review.
+
+### Workflow stages
+
+1. Checkout the repository using a commit-pinned action.
+2. Provision missing validation dependencies.
+3. Execute the repository-owned static validation script.
+4. Check the latest commit for Git whitespace errors.
+
+Checkout credentials are not persisted.
+
+### Security and reproducibility
+
+The workflow requests read-only repository contents access.
+No production credentials or deployment operations are required.
+
+Distribution packages are resolved at job execution time.
+Their exact versions are not currently pinned.
+
+The initial workflow requires network access to the
+distribution package repositories.
+
+Workflow files are excluded from ChezMoi reconciliation.
 
 ### Limitations
 
