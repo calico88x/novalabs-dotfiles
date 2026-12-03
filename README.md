@@ -1415,6 +1415,7 @@ The old repository remains useful as migration provenance and rollback/reference
 | [Fleet Rollout and Acceptance](docs/fleet-rollout.md) | Fleet deployment results, host acceptance records, recovery provisions, and validation limitations |
 | [Migration Ledger](docs/migration-ledger.md) | Historical migration decisions, platform exceptions, and ownership boundaries |
 | [Bootstrap UI](docs/bootstrap-ui.md) | Terminal branding, host identity, presentation architecture, execution stage tracking, compatibility, and regression testing |
+| [Continuous Integration](docs/ci.md) | Local validation, CI architecture, execution requirements and acceptance |
 
 The application and theme catalogs remain the authoritative sources
 of deployment policy. The documentation records their intended behavior,
