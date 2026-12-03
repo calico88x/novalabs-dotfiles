@@ -270,7 +270,42 @@ test helper automatically.
 | Runtime and lifecycle | 71 |
 | Total | 159 |
 
-Remote bootstrap regression acceptance remains pending.
+### Remote acceptance
+
+Bootstrap regression execution was accepted on December 3, 2026.
+
+- Validated commit: `1030351`
+- Runner task: 12
+- Execution environment: Debian 13.8 AMD64
+- Job image: novalabs-ci-job:1.0.0
+- Python: 3.13.5
+- Execution identity: node (UID 1000, GID 1000)
+- Bootstrap presentation: 36/36 passed
+- Pseudo-terminal presentation: 17/17 passed
+- Presentation adapter: 11/11 passed
+- Installer integration: 24/24 passed
+- Runtime and lifecycle: 71/71 passed
+- Combined bootstrap regression: 159/159 passed
+- Regression execution duration: 30 seconds
+- Observed runner execution window: 39 seconds
+
+All three independent CI jobs completed successfully:
+
+| Job | Runner task | Observed execution |
+|---|---:|---:|
+| Static validation | 10 | 9 seconds |
+| Configuration regression | 11 | 13 seconds |
+| Bootstrap regression | 12 | 39 seconds |
+
+The complete runner execution window was 63 seconds,
+including the intervals between job assignments.
+
+The successful execution establishes containerized Linux
+AMD64 regression acceptance in addition to the existing
+Ubuntu WSL development acceptance.
+
+No changes to the shared CI execution image or persistent
+runner configuration were required.
 
 These tests do not establish native fleet deployment acceptance.
 
