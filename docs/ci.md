@@ -378,8 +378,27 @@ The extended filesystem suite verifies:
 
 The filesystem regression baseline is eight scenarios.
 
-Remote acceptance of the extended workflow exclusion tests
-remains pending.
+Remote acceptance passed on December 3, 2026.
+
+- Commit: `4269074`
+- Forgejo Actions run: 10
+- Static validation: successful (9 seconds)
+- Configuration regression: successful (14 seconds)
+- Bootstrap regression: successful (39 seconds)
+- Expanded configuration regression execution: 5 seconds
+- Telegram success notification: received
+
+The initial execution at `11b1642` detected an undefined
+Python variable in the application catalog regression.
+
+The correction restored the rendered ignore path inventory
+without removing existing validation functionality.
+
+The subsequent successful execution established acceptance
+of the expanded workflow exclusion coverage.
+
+No changes to the shared runner configuration or execution
+image were required.
 
 ### Limitations
 
