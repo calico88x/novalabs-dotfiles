@@ -194,10 +194,85 @@ environment with the required dependencies installed:
 
 ### Acceptance status
 
-Configuration regression automation has been implemented.
-Remote execution acceptance remains pending.
+Configuration regression execution was accepted on December 3, 2026.
 
-Bootstrap regression automation remains pending.
+- Validated commit: `5554d1e`
+- Runner task: 9
+- Job duration: 13 seconds
+- Regression execution duration: 4 seconds
+- ChezMoi version: 2.72.1
+- ChezMoi artifact checksum: verified
+- Python version: 3.13.5
+- PyYAML version: 6.0.2
+- Execution identity: node (UID 1000, GID 1000)
+- Application catalog: 10 profile scenarios passed
+- Theme catalog: 10 profile scenarios passed
+- Theme configurations: 30 validated
+- Shell environment: 8 scenarios passed
+- Filesystem permissions: 6 scenarios passed
+
+Static validation and configuration regression executed
+successfully as independent jobs using the same shared runner.
+
+The runner executed both jobs sequentially, consistent with
+its configured capacity of one.
+
+## Bootstrap regression
+
+The bootstrap regression job validates the production installer,
+presentation engine, execution lifecycle, terminal compatibility,
+failure handling and cleanup behavior.
+
+### Dependencies
+
+- Bash and POSIX shell.
+- Python 3.
+- Standard Linux utilities.
+- Linux pseudo-terminal support.
+- An unprivileged execution identity.
+
+Real Mise and ChezMoi installations are not required.
+
+### Execution isolation
+
+The bootstrap regression job provisions Python inside its
+disposable container and executes tests as the unprivileged
+node user against an isolated committed repository snapshot.
+
+Existing regression fixtures simulate privileged operations,
+package convergence, application installation, runtime enrollment
+and external downloads.
+
+Pseudo-terminal behavior, signal handling and temporary
+filesystem operations are exercised directly.
+
+### Local regression commands
+
+Run from a normal-user Linux development environment:
+
+    bash scripts/test-bootstrap-ui.sh
+    python3 scripts/test-bootstrap-ui-pty.py
+    bash scripts/test-bootstrap-adapter.sh
+    bash scripts/test-bootstrap-integration.sh
+    bash scripts/test-bootstrap-runtime.sh
+
+The runtime suite invokes the controlling-terminal apply
+test helper automatically.
+
+### Expected regression baseline
+
+| Suite | Checkpoints |
+|---|---:|
+| Bootstrap presentation | 36 |
+| Pseudo-terminal presentation | 17 |
+| Presentation adapter | 11 |
+| Installer integration | 24 |
+| Runtime and lifecycle | 71 |
+| Total | 159 |
+
+Remote bootstrap regression acceptance remains pending.
+
+These tests do not establish native fleet deployment acceptance.
 
 ### Limitations
 
