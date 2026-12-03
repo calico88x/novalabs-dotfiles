@@ -53,6 +53,42 @@ Actions. Remote execution acceptance remains pending.
 Automated configuration and bootstrap regression suite
 integration remains pending.
 
+### Remote static validation acceptance
+
+The initial Forgejo Actions execution passed on December 3, 2026.
+
+- Validated commit: `084e97c`
+- Runner task: 6
+- Execution label: `novalabs-linux-amd64`
+- Architecture: Linux AMD64
+- Operating system: Debian 13.8
+- Bash: 5.2.37
+- ShellCheck: 0.10.0
+- Python: 3.13.5
+- BusyBox package: 1:1.37.0-6+b9
+- Static validation: 23/23 passed
+- Git whitespace validation: passed
+- Dependency provisioning duration: 6 seconds
+- Static validation duration: 1 second
+- Disposable job container cleanup: verified
+- Disposable job network cleanup: verified
+- Telegram success notification: received
+
+Post-execution inspection confirmed that all 15 running Kubernetes
+pods remained operational without recent container restarts.
+
+The persistent runner consumed 9.711 MiB of memory and reported
+0.00% CPU utilization at the time of inspection.
+
+These measurements establish post-execution health, not peak
+resource consumption during the job.
+
+No modifications to the shared runner configuration or execution
+image were required.
+
+Automated configuration and bootstrap regression suite
+integration remains pending.
+
 ## Forgejo Actions
 
 The workflow is defined in `.forgejo/workflows/ci.yaml`.

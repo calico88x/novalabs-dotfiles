@@ -52,4 +52,14 @@ jobs:
         shell: bash
         run: git diff --check HEAD^ HEAD
 
+      - name: Provision validation dependencies
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            busybox \
+            python3
+
 # Dotfiles requests an execution capability. NovaLabs CI supplies it.
