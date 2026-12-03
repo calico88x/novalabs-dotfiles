@@ -105,8 +105,11 @@ development branch patterns.
 
 Manual execution is supported through workflow_dispatch.
 
-Pull request event triggers and mandatory merge checks
-remain pending trust-boundary and pipeline acceptance review.
+Push-triggered workflow status checks are used as mandatory
+pull request quality gates.
+
+Separate pull request event triggers are intentionally not
+enabled under the current trusted-contributor execution model.
 
 ### Workflow stages
 
@@ -399,6 +402,96 @@ of the expanded workflow exclusion coverage.
 
 No changes to the shared runner configuration or execution
 image were required.
+
+## Repository governance and merge enforcement
+
+The authoritative Forgejo main branch is protected by
+mandatory continuous integration quality gates.
+
+### Branch protection policy
+
+- Protected branch: `main`
+- Direct pushes: disabled
+- Force pushes: prohibited
+- Integration method: pull request
+- Required human approvals: zero
+- Signed commits: not required
+- Outdated pull requests: blocked
+- Rejected reviews: block merging
+- Administrator enforcement: enabled
+
+### Required status checks
+
+The following exact status check contexts are required:
+
+- `NovaLabs Dotfiles CI / Static validation (push)`
+- `NovaLabs Dotfiles CI / Configuration regression (push)`
+- `NovaLabs Dotfiles CI / Bootstrap regression (push)`
+
+Push-triggered commit statuses satisfy pull request merge
+eligibility requirements.
+
+Separate pull request workflow triggers are not required
+for the current trusted-contributor development model.
+
+### Positive merge eligibility acceptance
+
+Acceptance was performed on December 3, 2026.
+
+- Branch: `feat/forgejo-ci`
+- Commit: `9d9d176`
+- Static validation: successful
+- Configuration regression: successful
+- Bootstrap regression: successful
+- All three status checks identified as required
+- Pull request merge eligibility: successful
+
+Previously failed historical commits did not prevent
+integration eligibility after the current branch head
+passed all required checks.
+
+### Negative merge enforcement acceptance
+
+- Pull request: 28
+- Branch: `feat/ci-negative-merge`
+- Commit: `ecc1fc6`
+- Defect: intentionally malformed Bash syntax
+- Static validation: failed
+- Configuration regression: successful
+- Bootstrap regression: independently started
+- Immediate merge eligibility: blocked
+
+Forgejo correctly identified the unsuccessful mandatory
+status check and prevented immediate merge eligibility.
+
+Independent workflow jobs continued executing despite
+the static validation failure.
+
+The experimental branch was removed from Forgejo and
+the local repository without integration.
+
+### Execution trust boundary
+
+Branch protection establishes repository quality controls.
+It is not a security isolation boundary for CI execution.
+
+Users with repository write access can introduce workflow
+definitions on development branches.
+
+The organization runner must therefore remain restricted
+to trusted repositories and contributors.
+
+No automatic deployment or production host reconciliation
+is performed by this pipeline.
+
+### Governance acceptance limitations
+
+Merge enforcement was verified through the Forgejo pull
+request interface.
+
+Direct-push rejection, missing-status rejection and
+administrator bypass rejection were not independently
+tested.
 
 ### Limitations
 
