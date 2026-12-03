@@ -1407,6 +1407,27 @@ The repository replaces the older `server-dotfiles` deployment model.
 
 The old repository remains useful as migration provenance and rollback/reference until OPNsense parity is decided.
 
+## Development Lifecycle
+
+```mermaid
+flowchart TD
+    A[Create feature branch] --> B[Develop and validate locally]
+    B --> C[Push to Forgejo]
+    C --> D[Static validation]
+    C --> E[Configuration regression]
+    C --> F[Bootstrap regression]
+    D --> G[Mandatory quality gates]
+    E --> G
+    F --> G
+    G --> H{All checks passed?}
+    H -->|No| I[Merge blocked]
+    I --> B
+    H -->|Yes| J[Pull request integration]
+    J --> K[Protected main]
+    K --> L[Post-merge CI]
+    K --> M[GitHub push mirror]
+```
+
 ## Project documentation
 
 | Document | Purpose |
