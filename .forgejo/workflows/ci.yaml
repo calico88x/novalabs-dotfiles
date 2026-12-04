@@ -167,6 +167,9 @@ jobs:
               printf "\n=== Theme catalog ===\n"
               python3 scripts/test-theme-catalog.py
 
+              printf "\n=== Starship environments ===\n"
+              python3 scripts/test-starship-environments.py
+
               printf "\n=== Theme environment ===\n"
               bash scripts/test-theme-env.sh
 
