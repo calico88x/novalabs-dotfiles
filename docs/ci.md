@@ -226,6 +226,40 @@ Fleet-wide reconciliation remains a separate deployment stage.
 OPNsense coverage remains limited to configuration rendering
 and Linux-based Starship module regression testing.
 
+#### Fleet deployment acceptance
+
+Following protected integration through pull request #30,
+the Starship environment feature was deployed across all
+nine managed Linux hosts.
+
+- Release revision: `95cbe1b`
+- Fleet deployment: 9/9 hosts successful
+- Deployment failures: none reported
+- Forgejo and GitHub main revisions: synchronized
+
+Accepted hosts:
+
+- ops-lab-01
+- zgx-40e6
+- Proxmox
+- DockerLXC
+- Pi-hole
+- Lovelace
+- Worker01
+- UbuntuLab
+- Z270
+
+Fleet deployment used targeted ChezMoi reconciliation of
+the Starship configuration and managed Bash initialization.
+
+The existing host-specific palettes and prompt layouts
+were preserved.
+
+OPNsense remains outside native deployment acceptance.
+
+The feature establishes consistent Python and Conda
+environment presentation across the managed Linux fleet.
+
 ### Dependencies
 
 - Python 3.11 or newer.
