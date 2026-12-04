@@ -145,6 +145,7 @@ permissions and reconciliation idempotency.
 - PyYAML.
 - ChezMoi 2.72.1.
 - Bash and standard Linux filesystem utilities.
+- Starship 1.26.0, matching the application catalog.
 
 Python and PyYAML are provisioned through the distribution
 package manager inside the disposable job container.
@@ -161,6 +162,22 @@ Expected SHA-256:
 
 The artifact must pass checksum verification before extraction
 and installation.
+
+Starship is downloaded from its pinned upstream release.
+
+Artifact:
+
+    starship-x86_64-unknown-linux-musl.tar.gz
+
+Expected SHA-256:
+
+    b7c232b0e8249d8e55a40beb79c5c43a7d370f3f9408bd215deb0170daeaadf3
+
+The artifact must pass checksum verification before extraction
+and installation.
+
+The Starship regression suite independently verifies the
+installed version against the application catalog.
 
 ### Execution isolation
 
@@ -185,6 +202,7 @@ environment with the required dependencies installed:
     python3 scripts/test-theme-catalog.py
     bash scripts/test-theme-env.sh
     bash scripts/test-theme-permissions.sh
+    python3 scripts/test-starship-environments.py
 
 ### Acceptance status
 
@@ -216,6 +234,46 @@ its configured capacity of one.
 The bootstrap regression job validates the production installer,
 presentation engine, execution lifecycle, terminal compatibility,
 failure handling and cleanup behavior.
+
+### Starship environment regression acceptance
+
+Acceptance was established on December 3, 2026.
+
+- Validated commit: `e85caed`
+- Execution label: `novalabs-linux-amd64`
+- Execution identity: node (UID 1000, GID 1000)
+- Starship version: 1.26.0
+- Starship upstream commit: `fca92d8`
+- Starship artifact checksum: verified
+- Starship provisioning duration: 1 second
+- Configuration regression execution duration: 6 seconds
+- Host profiles rendered: 9/9
+- Starship runtime scenarios: 81/81 passed
+- Application catalog: 10 profile scenarios passed
+- Theme catalog: 30 configurations validated
+- Shell environment: 8 scenarios passed
+- Filesystem permissions: 8 scenarios passed
+
+The Starship regression suite validates deterministic ChezMoi
+rendering, environment module placement, RGB foreground color,
+environment detection and virtual environment precedence.
+
+Runtime validation executes the actual pinned Starship binary
+against isolated subprocess environments.
+
+The initial feature commit (`c521ea5`) provisioned Starship but
+omitted the regression suite invocation. Commit `e85caed`
+corrected the workflow and established functional acceptance.
+
+No modifications to the shared runner configuration or
+execution image were required.
+
+Existing mandatory CI status check names and merge governance
+remain unchanged.
+
+This acceptance establishes containerized Linux AMD64 module
+behavior. Native interactive Bash activation, Conda activation
+and fleet deployment acceptance require separate validation.
 
 ### Dependencies
 
