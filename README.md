@@ -869,7 +869,7 @@ colors, interface surfaces, and application-specific appearance preferences.
 
 | Component | Configuration strategy |
 |---|---|
-| Starship | Explicit per-profile templates |
+| Starship | Explicit per-profile templates with shared environment module |
 | Fastfetch | Explicit per-profile templates |
 | btop | Generated host-specific theme |
 | tui-kit applications | Generated shared RGB palette |
@@ -880,8 +880,27 @@ colors, interface surfaces, and application-specific appearance preferences.
 
 Host palette data is maintained in `.chezmoidata/theme.toml`.
 
-Starship and Fastfetch currently retain explicit per-profile templates
-to preserve migration parity.
+Starship retains explicit per-profile templates to preserve
+host-specific palettes, prompt layouts and shell markers.
+
+Python and Conda environment presentation is centralized in
+`.chezmoitemplates/starship/shared/python-env.toml.tmpl`.
+
+The shared module uses the semantic environment color
+(`#00FF87`) defined in `.chezmoidata/theme.toml`.
+
+Python virtual environments take precedence over Conda
+environments when both are active. The native Python module
+remains responsible for interpreter version display.
+
+Managed Bash initialization suppresses native Python virtual
+environment prompt prefixes when Starship is available.
+
+Starship source templates use the `.toml.tmpl` extension to
+distinguish ChezMoi templates from rendered TOML configuration.
+
+Fastfetch retains explicit per-profile templates to preserve
+migration parity.
 
 Managed themes are converged through ChezMoi. Create-only
 configurations preserve existing user preferences and are not
@@ -933,6 +952,7 @@ Theme changes must be validated from the repository root:
 python scripts/test-theme-catalog.py
 bash scripts/test-theme-env.sh
 bash scripts/test-theme-permissions.sh
+python3 scripts/test-starship-environments.py
 ```
 
 The theme catalog test requires Python 3.11 or newer, ChezMoi, and

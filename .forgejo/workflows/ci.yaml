@@ -102,6 +102,36 @@ jobs:
           python3 --version
           python3 -c 'import yaml; print("PyYAML:", yaml.__version__)'
 
+      - name: Provision pinned Starship
+        shell: bash
+        env:
+          STARSHIP_VERSION: "1.26.0"
+          STARSHIP_SHA256: "b7c232b0e8249d8e55a40beb79c5c43a7d370f3f9408bd215deb0170daeaadf3"
+        run: |
+          set -euo pipefail
+
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$temp_dir"' EXIT
+
+          artifact="starship-x86_64-unknown-linux-musl.tar.gz"
+          url="https://github.com/starship/starship/releases/download/v${STARSHIP_VERSION}/${artifact}"
+
+          cd "$temp_dir"
+
+          curl --fail --silent --show-error --location \
+            --retry 3 \
+            --output "$artifact" \
+            "$url"
+
+          printf '%s  %s\n' "$STARSHIP_SHA256" "$artifact" |
+            sha256sum --check --strict
+
+          tar -xzf "$artifact" starship
+
+          install -m 0755 starship /usr/local/bin/starship
+
+          starship --version
+
       - name: Configuration regression suites
         shell: bash
         run: |
@@ -136,6 +166,9 @@ jobs:
 
               printf "\n=== Theme catalog ===\n"
               python3 scripts/test-theme-catalog.py
+
+              printf "\n=== Starship environments ===\n"
+              python3 scripts/test-starship-environments.py
 
               printf "\n=== Theme environment ===\n"
               bash scripts/test-theme-env.sh

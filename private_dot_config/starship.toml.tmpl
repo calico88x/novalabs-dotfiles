@@ -1,2 +1,2 @@
-{{- $name := printf "starship/%s.toml" .profile -}}
+{{- $name := printf "starship/%s.toml.tmpl" .profile -}}
 {{- includeTemplate $name . -}}

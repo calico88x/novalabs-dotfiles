@@ -1,0 +1,13 @@
+[custom.python_env]
+description = "Active Python or Conda environment"
+command = '''
+if [ -n "${VIRTUAL_ENV:-}" ]; then
+    printf ' (%s)' "${VIRTUAL_ENV##*/}"
+elif [ -n "${CONDA_DEFAULT_ENV:-}" ]; then
+    printf ' (%s)' "${CONDA_DEFAULT_ENV##*/}"
+fi
+'''
+when = 'test -n "${VIRTUAL_ENV:-}${CONDA_DEFAULT_ENV:-}"'
+shell = ["sh"]
+style = "fg:{{ .theme.shared.environment }}"
+format = "[$output]($style) "

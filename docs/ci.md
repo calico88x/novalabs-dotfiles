@@ -139,12 +139,100 @@ The configuration regression job validates application policy,
 theme rendering, shell environment activation, filesystem
 permissions and reconciliation idempotency.
 
+### Starship environment regression acceptance
+
+Acceptance was established on December 3, 2026.
+
+- Validated commit: `e85caed`
+- Execution label: `novalabs-linux-amd64`
+- Execution identity: node (UID 1000, GID 1000)
+- Starship version: 1.26.0
+- Starship upstream commit: `fca92d8`
+- Starship artifact checksum: verified
+- Starship provisioning duration: 1 second
+- Configuration regression execution duration: 6 seconds
+- Host profiles rendered: 9/9
+- Starship runtime scenarios: 81/81 passed
+- Application catalog: 10 profile scenarios passed
+- Theme catalog: 30 configurations validated
+- Shell environment: 8 scenarios passed
+- Filesystem permissions: 8 scenarios passed
+
+The Starship regression suite validates deterministic ChezMoi
+rendering, environment module placement, RGB foreground color,
+environment detection and virtual environment precedence.
+
+Runtime validation executes the actual pinned Starship binary
+against isolated subprocess environments.
+
+The initial feature commit (`c521ea5`) provisioned Starship but
+omitted the regression suite invocation. Commit `e85caed`
+corrected the workflow and established functional acceptance.
+
+No modifications to the shared runner configuration or
+execution image were required.
+
+Existing mandatory CI status check names and merge governance
+remain unchanged.
+
+This acceptance establishes containerized Linux AMD64 module
+behavior. Native interactive Bash activation, Conda activation
+and fleet deployment acceptance require separate validation.
+
+#### Native host acceptance
+
+Native interactive Bash acceptance was established across
+two managed Linux hosts using feature revision `92e8705`.
+
+| Host | Profile | Architecture | Python |
+|---|---|---|---|
+| ops-lab-01 | any | AMD64 | 3.12.3 |
+| zgx-40e6 | zgx | ARM64 | 3.13.12 |
+
+Both hosts used Starship 1.26.0 and ChezMoi 2.72.1.
+
+Validated behavior:
+
+- Targeted configuration reconciliation.
+- Bash initialization and syntax validation.
+- Preservation of host-specific prompt palettes.
+- Python interpreter version placement.
+- Shared environment indicator placement and color.
+- Native Python virtual environment activation and deactivation.
+- Suppression of duplicate virtual environment prompt prefixes.
+- Configuration convergence following reconciliation.
+
+ZGX additionally validated:
+
+- Existing Conda base environment detection.
+- Python virtual environment precedence within Conda base.
+- Restoration of the Conda indicator after venv deactivation.
+- Removal of the indicator after Conda deactivation.
+- Restoration of the indicator after Conda reactivation.
+- Preservation of the existing Conda changeps1 setting.
+
+Temporary virtual environments were created without pip and
+removed following acceptance.
+
+Original host configurations were backed up before deployment.
+Only the managed Starship configuration and Bash initialization
+files were reconciled.
+
+No additional system packages, Conda configuration changes,
+service restarts or infrastructure modifications were required.
+
+Native acceptance covers Linux AMD64 and ARM64.
+Fleet-wide reconciliation remains a separate deployment stage.
+OPNsense coverage remains limited to configuration rendering
+and Linux-based Starship module regression testing.
+
 ### Dependencies
 
 - Python 3.11 or newer.
 - PyYAML.
 - ChezMoi 2.72.1.
 - Bash and standard Linux filesystem utilities.
+- Starship 1.26.0, matching the application catalog.
 
 Python and PyYAML are provisioned through the distribution
 package manager inside the disposable job container.
@@ -161,6 +249,22 @@ Expected SHA-256:
 
 The artifact must pass checksum verification before extraction
 and installation.
+
+Starship is downloaded from its pinned upstream release.
+
+Artifact:
+
+    starship-x86_64-unknown-linux-musl.tar.gz
+
+Expected SHA-256:
+
+    b7c232b0e8249d8e55a40beb79c5c43a7d370f3f9408bd215deb0170daeaadf3
+
+The artifact must pass checksum verification before extraction
+and installation.
+
+The Starship regression suite independently verifies the
+installed version against the application catalog.
 
 ### Execution isolation
 
@@ -185,6 +289,7 @@ environment with the required dependencies installed:
     python3 scripts/test-theme-catalog.py
     bash scripts/test-theme-env.sh
     bash scripts/test-theme-permissions.sh
+    python3 scripts/test-starship-environments.py
 
 ### Acceptance status
 

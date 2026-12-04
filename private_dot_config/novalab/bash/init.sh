@@ -57,6 +57,9 @@ fi
 
 # Starship is provided by Mise on managed hosts.
 if command -v starship >/dev/null 2>&1; then
+  # Let Starship manage Python virtual environment indicators.
+  export VIRTUAL_ENV_DISABLE_PROMPT=1
+
   eval "$(starship init bash)"
 fi
 

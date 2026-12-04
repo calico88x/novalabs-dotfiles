@@ -4,6 +4,7 @@ schema_version = 2
 text_light = "#F7F7FB"
 text_dark = "#161923"
 success = "#50FA7B"
+environment = "#00FF87"
 error = "#FF5555"
 root = "#FF6B6B"
 warning = "#ff7f3f"
