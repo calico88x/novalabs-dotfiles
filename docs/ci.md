@@ -179,6 +179,53 @@ This acceptance establishes containerized Linux AMD64 module
 behavior. Native interactive Bash activation, Conda activation
 and fleet deployment acceptance require separate validation.
 
+#### Native host acceptance
+
+Native interactive Bash acceptance was established across
+two managed Linux hosts using feature revision `92e8705`.
+
+| Host | Profile | Architecture | Python |
+|---|---|---|---|
+| ops-lab-01 | any | AMD64 | 3.12.3 |
+| zgx-40e6 | zgx | ARM64 | 3.13.12 |
+
+Both hosts used Starship 1.26.0 and ChezMoi 2.72.1.
+
+Validated behavior:
+
+- Targeted configuration reconciliation.
+- Bash initialization and syntax validation.
+- Preservation of host-specific prompt palettes.
+- Python interpreter version placement.
+- Shared environment indicator placement and color.
+- Native Python virtual environment activation and deactivation.
+- Suppression of duplicate virtual environment prompt prefixes.
+- Configuration convergence following reconciliation.
+
+ZGX additionally validated:
+
+- Existing Conda base environment detection.
+- Python virtual environment precedence within Conda base.
+- Restoration of the Conda indicator after venv deactivation.
+- Removal of the indicator after Conda deactivation.
+- Restoration of the indicator after Conda reactivation.
+- Preservation of the existing Conda changeps1 setting.
+
+Temporary virtual environments were created without pip and
+removed following acceptance.
+
+Original host configurations were backed up before deployment.
+Only the managed Starship configuration and Bash initialization
+files were reconciled.
+
+No additional system packages, Conda configuration changes,
+service restarts or infrastructure modifications were required.
+
+Native acceptance covers Linux AMD64 and ARM64.
+Fleet-wide reconciliation remains a separate deployment stage.
+OPNsense coverage remains limited to configuration rendering
+and Linux-based Starship module regression testing.
+
 ### Dependencies
 
 - Python 3.11 or newer.
