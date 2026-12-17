@@ -754,6 +754,23 @@ Common mappings:
 | `private_dot_config/lazyjournal/create_config.yml.tmpl` | `~/.config/lazyjournal/config.yml` (create-only) |
 | `private_dot_config/netdoc/create_theme.tmpl` | `~/.config/netdoc/theme` (create-only) |
 
+### Directory listing aliases
+
+The native `ls` command is preserved without an alias override.
+Enhanced directory listings are provided explicitly through `lsd`
+when the executable is available.
+
+| Command | Behavior |
+|---|---|
+| `ls` | Native operating system directory listing |
+| `ll` | Detailed listing with hidden files and directories first |
+| `lh` | Detailed listing with calculated directory sizes |
+| `lh2` | Detailed tree view with calculated directory sizes and two levels of display |
+
+The `lh` and `lh2` aliases suppress standard error output.
+Directory size calculation can require additional filesystem
+traversal and may be expensive on large directory trees.
+
 ### Host-specific shell aliases
 
 The canonical NovaLabs host profile is initialized before
@@ -895,6 +912,25 @@ remains responsible for interpreter version display.
 
 Managed Bash initialization suppresses native Python virtual
 environment prompt prefixes when Starship is available.
+
+### Command exit status
+
+All Starship profiles consume a shared exit status configuration
+from `.chezmoitemplates/starship/shared/status.toml.tmpl`.
+
+Successful commands retain the existing green command chevron
+without displaying an additional status indicator.
+
+Nonzero exit codes display `Exit Code: <number>` immediately
+after the final first-line Powerline segment, using the profile's
+semantic error color. The existing red command chevron is preserved.
+
+The implementation uses Starship's native status module without
+additional shell hooks or custom commands.
+
+Automated regression coverage validates successful and nonzero
+exit statuses, indicator placement, and error coloring across
+all nine rendered profiles.
 
 Starship source templates use the `.toml.tmpl` extension to
 distinguish ChezMoi templates from rendered TOML configuration.
