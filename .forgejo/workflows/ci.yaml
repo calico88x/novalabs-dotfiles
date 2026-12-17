@@ -162,6 +162,40 @@ jobs:
 
           zoxide --version
 
+      - name: Provision pinned Mise
+        shell: bash
+        env:
+          MISE_VERSION: "2026.8.9"
+          MISE_SHA256: "790c3ea7fe7e97572aef0ca9b27c09aad162e0ffa85d70797cc3da24b8e1cea6"
+        run: |
+          set -euo pipefail
+
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$temp_dir"' EXIT
+
+          artifact="mise-v${MISE_VERSION}-linux-x64.tar.gz"
+          url="https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/${artifact}"
+
+          cd "$temp_dir"
+
+          curl --fail --silent --show-error --location \
+            --retry 3 \
+            --output "$artifact" \
+            "$url"
+
+          printf '%s  %s\n' "$MISE_SHA256" "$artifact" |
+            sha256sum --check --strict
+
+          tar -xzf "$artifact"
+
+          mapfile -t binaries < <(find . -type f -name mise)
+
+          test "${#binaries[@]}" -eq 1
+
+          install -m 0755 "${binaries[0]}" /usr/local/bin/mise
+
+          mise --version
+
       - name: Configuration regression suites
         shell: bash
         run: |
