@@ -250,19 +250,52 @@ def test_shell(workspace):
             '2>/dev/null || :'
         )
 
+        before_hooks = shell.command(
+            snapshot + "; trap -p DEBUG"
+        )
+
         check_status(shell, f'before="$({snapshot})"', 0)
         check_status(shell, "reload_shell", 0)
 
-        check_status(
-            shell,
-            f'[[ "$before" == "$({snapshot})" ]]',
-            0,
+        after_hooks = shell.command(
+            snapshot + "; trap -p DEBUG"
+        )
+
+        output = shell.command(
+            f'[[ "$before" == "$({snapshot})" ]]'
+            " && printf '%s\\n' HOOKS_MATCH"
+        )
+
+        # Do not rely on the prompt's status indicator to establish
+        # hook equality: status reporting is itself under test.
+        require(
+            "HOOKS_MATCH" in output.splitlines(),
+            f"Prompt hooks changed during reload:\n"
+            f"Before: {before_hooks!r}\n"
+            f"After: {after_hooks!r}\n"
+            f"Comparison: {output!r}",
         )
 
         check_status(shell, "(exit 42)", 42)
         check_status(shell, "true", 0)
 
+        # Ensure that guarding the history hook did not disable it.
+        history_command = "printf '%s\\n' novalabs-history-probe"
+
+        check_status(shell, history_command, 0)
+
+        history_file = home / ".bash_history"
+
+        require(
+            history_file.is_file()
+            and history_command in history_file.read_text(
+                encoding="utf-8"
+            ).splitlines(),
+            "History synchronization stopped after shell reload",
+        )
+
         print("PASS: repeated shell initialization")
+        print("PASS: history synchronization preserved")
 
         output = shell.command("gdiff --cached")
 

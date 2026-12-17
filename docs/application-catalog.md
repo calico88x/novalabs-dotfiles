@@ -250,9 +250,18 @@ Repeated initialization checks for the existing Zoxide hook
 before registering another one. Missing Zoxide does not prevent
 interactive shell startup.
 
-Starship initialization is guarded once per interactive shell
-to preserve command status tracking during shell reloads.
-The initialization marker is not exported to child shells.
+Starship initialization and history synchronization registration
+are guarded once per interactive shell.
+
+History synchronization is registered before Starship initializes.
+Shell reloads must not prepend history commands to an already
+active Starship prompt lifecycle.
+
+The initialization markers are not exported to child shells.
+
+Regression coverage independently checks prompt-hook equality,
+command exit status preservation, and continued history
+synchronization after reloading.
 
 Start a fresh Bash session after changing prompt initialization
 logic or upgrading the Starship executable.
