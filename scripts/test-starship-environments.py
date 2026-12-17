@@ -261,18 +261,21 @@ def check_runtime(profile, config_path, home):
         )
 
         plain = ANSI.sub("", result.stdout)
+        # Normalize nonprinting Bash prompt delimiters.
+        plain = plain.replace(r"\[", "").replace(r"\]", "")
+        plain = plain.replace("\x01", "").replace("\x02", "")
         lines = plain.splitlines()
 
         require(
             len(lines) == 2,
-            f"{profile}/{code}: expected two prompt lines",
+            f"{profile}/{code}: expected two prompt lines: {plain!r}",
         )
 
         expected = f" Exit Code: {code}" if code else ""
 
         require(
             lines[0].endswith("\ue0b0" + expected),
-            f"{profile}/{code}: incorrect first-line ending",
+            f"{profile}/{code}: incorrect first-line ending: {lines[0]!r}; expected suffix={expected!r}; raw={result.stdout!r}",
         )
 
         require(
