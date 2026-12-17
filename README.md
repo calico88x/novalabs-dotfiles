@@ -46,8 +46,14 @@ If the preview is correct:
 
 ```bash
 ./install.sh --apply
-exec bash -l
 ```
+
+After a successful apply, disconnect and reconnect over SSH,
+or open a fresh independent terminal session when working locally.
+
+Do not use `exec bash -l` or `reload_shell` to reset an already
+initialized prompt lifecycle after an update. An existing shell
+may retain exported prompt state from the previous configuration.
 
 This reconciles the host configuration, installs pinned Mise tools,
 and reports unused Mise installations without deleting them.
@@ -203,7 +209,7 @@ flowchart TD
   H --> I["Install native prerequisites"]
   I --> J["Apply user config<br/>chezmoi"]
   J --> K["Install portable tools<br/>mise"]
-  K --> L["Fresh shell<br/>exec bash -l"]
+  K --> L["Fresh session<br/>Reconnect SSH or open terminal"]
 
   R --> J
   S --> J
@@ -527,11 +533,12 @@ Apply only after the preview is understood:
 
 During first enrollment, ChezMoi prompts for the host profile. UbuntuLab also asks whether optional Docker tooling is enabled.
 
-After a successful initial apply:
+After a successful initial apply, establish a fresh interactive
+session by reconnecting over SSH or opening a new independent
+terminal session.
 
-```bash
-exec bash -l
-```
+This activates the reconciled environment without retaining
+previously initialized shell prompt hooks.
 
 The active profile is available as:
 
@@ -610,8 +617,14 @@ Once the rendered state, validator and dry-run are correct:
 
 ```bash
 ./install.sh --apply
-exec bash -l
 ```
+
+After a successful apply, disconnect and reconnect over SSH,
+or open a fresh independent terminal session when working locally.
+
+Do not use `exec bash -l` or `reload_shell` to reset an already
+initialized prompt lifecycle after an update. An existing shell
+may retain exported prompt state from the previous configuration.
 
 The bootstrap runs host validation before any `sudo`, native package installation, or ChezMoi apply.
 
@@ -1077,11 +1090,12 @@ Then:
 ./install.sh --apply
 ```
 
-After changing shell, prompt, PATH or tool configuration, start a fresh login shell:
+After changing shell, prompt, PATH or tool configuration,
+disconnect and reconnect over SSH or open a fresh independent
+terminal session.
 
-```bash
-exec bash -l
-```
+Use a new session for shell integration acceptance rather than
+reloading an existing shell with previously initialized hooks.
 
 ## Add or modify a host profile
 

@@ -718,3 +718,211 @@ represent unresolved deployment failures.
 **Fleet deployment status: Complete.**
 
 **Technical acceptance status: Passed.**
+
+
+---
+
+## CLI standardization release acceptance
+
+Accepted December 17, 2026.
+
+This release record supplements the preceding infrastructure TUI
+fleet acceptance. It does not replace the historical eight-host
+deployment results.
+
+### Release and engineering history
+
+| Reference | Purpose |
+|---|---|
+| `64f39bd` | Authoritative main baseline before the CLI initiative |
+| `99193b9` | CLI standardization release, pull request #32 |
+| `83e62b3` | Real-Mise regression reproducing duplicate activation |
+| `680ec5c` | Mise activation idempotence correction |
+| `ef2162b` | Final accepted release, pull request #33 |
+
+The CLI initiative introduced:
+
+- A declarative native package catalog with common, any, named
+  and deferred enrollment scopes.
+- Six new exact-pinned portable application identifiers.
+- Native directory listing behavior and enhanced LSD aliases.
+- Conditional Starship exit status presentation.
+- Zoxide directory navigation and optional Delta-backed Git diffs.
+- Idempotent interactive Bash initialization.
+- Read-only native package inventory and profile-aware fleet
+  compliance auditing.
+- Real-runtime shell integration regression coverage.
+
+The final release passed all applicable Forgejo CI regression
+suites before fleet deployment completed.
+
+### Fleet acceptance summary
+
+| Metric | Before | After |
+|---|---:|---:|
+| Audited Linux hosts | 7 | 7 |
+| Fully compliant hosts | 0 | 7 |
+| Native requirements satisfied | 200/248 | 248/248 |
+| Mise requirements satisfied | 176/206 | 206/206 |
+| Total requirements satisfied | 376/454 | 454/454 |
+
+| Additional deployment metric | Result |
+|---|---:|
+| Missing declared requirements resolved | 78 |
+| Declared native packages newly installed | 48 |
+| Additional native dependencies installed | 5 |
+| Total native package installations | 53 |
+| Newly enrolled Mise application instances | 30 |
+| New portable application identifiers | 6 |
+| Reported native package upgrades | 0 |
+| Reported native package removals | 0 |
+| Failed postdeployment host audits | 0 |
+| Hosts with verified managed configuration | 7/7 |
+| Hosts synchronized to `ef2162b` | 7/7 |
+| Hosts with working fresh-session exit status presentation | 7/7 |
+| CPU architectures validated | 2 |
+| ZGX Docker workloads independently preserved | 21/21 |
+
+### Host-by-host compliance
+
+| Host | Platform | Native before | Native after | Mise before | Mise after |
+|---|---|---:|---:|---:|---:|
+| OpsLab | Ubuntu 24.04 AMD64 | 29/38 | 38/38 | 27/33 | 33/33 |
+| ZGX | Ubuntu 24.04 ARM64 | 32/35 | 35/35 | 25/29 | 29/29 |
+| Proxmox | Debian 13 AMD64 | 29/35 | 35/35 | 24/28 | 28/28 |
+| DockerLXC | Ubuntu 22.04 AMD64 | 31/35 | 35/35 | 26/30 | 30/30 |
+| Pi-hole | Debian 12 AMD64 | 24/35 | 35/35 | 24/28 | 28/28 |
+| Lovelace | Debian 13 ARM64 | 32/35 | 35/35 | 25/29 | 29/29 |
+| Worker 01 | Debian 13 AMD64 | 23/35 | 35/35 | 25/29 | 29/29 |
+| **Total** | | **200/248** | **248/248** | **176/206** | **206/206** |
+
+All previously satisfied application requirements remained
+satisfied at final acceptance.
+
+### Deployment transactions
+
+| Host | Declared native additions | Dependencies | Mise additions | Bootstrap time |
+|---|---:|---:|---:|---:|
+| OpsLab | 9 | 0 | 6 | 22s |
+| ZGX | 3 | 0 | 4 | 23s |
+| Proxmox | 6 | 0 | 4 | 16s |
+| DockerLXC | 4 | 0 | 4 | 29s |
+| Pi-hole | 11 | 2 | 4 | 14s |
+| Lovelace | 3 | 0 | 4 | 15s |
+| Worker 01 | 12 | 3 | 4 | 15s |
+| **Total** | **48** | **5** | **30** | **134s** |
+
+The elapsed times are reported bootstrap execution times. They
+exclude repository synchronization, previews, operator review,
+recovery checkpoints, corrective development and SSH reconnection.
+
+OpsLab and ZGX initially deployed `99193b9` and subsequently
+received a targeted configuration-only reconciliation to `ef2162b`.
+The remaining five hosts deployed the final release directly.
+
+Pi-hole and Worker 01 installed required native library dependencies.
+Their installation output reported that the rsync service was not
+started.
+
+Proxmox installed and verified Chronytop v0.7.1 through its existing
+profile-specific application policy.
+
+No Mise pruning or APT autoremove operation was requested.
+
+### Resolved CLI canary findings
+
+| Finding | Resolution |
+|---|---|
+| Legacy unmanaged Starship initialization on ZGX | Targeted host-local migration correction with recovery backup |
+| Duplicate Mise prompt-hook registration after reload | Successful activation guarded once per interactive shell |
+| Existing CI lacked real Mise prompt-hook interaction | Pinned Mise added to isolated AMD64 interactive regression tests |
+| Existing shell replacement could retain prior prompt state | Require a fresh independent interactive session after integration updates |
+
+The Mise defect was reproduced using the actual pinned runtime
+in Forgejo CI before the production correction was introduced.
+
+The corrected regression suite and subsequent live AMD64 and ARM64
+canary tests established stable prompt-hook state after three
+consecutive reloads, correct failure status presentation, successful
+status clearing, and exactly one Mise prompt hook.
+
+### Recovery and production preservation
+
+Predeployment recovery checkpoints were established on OpsLab
+and ZGX. Additional configuration-only checkpoints were created
+before the shell activation corrective release.
+
+The recorded checkpoint manifests passed SHA-256 verification.
+
+The ZGX native package comparison established that the three
+expected missing packages were installed without changing or
+removing previously installed native package versions.
+
+ZGX also passed independent checksum verification of:
+
+- The existing GPU-enabled btop executable.
+- The existing distribution-managed btop executable.
+- The existing btop configuration.
+
+All 21 previously running ZGX Docker containers retained their
+identifiers, start times and restart counts.
+
+A temporary list-only needrestart policy was used for the ZGX
+bootstrap transaction. The original restart configuration was
+restored after execution, and the temporary override was verified
+absent during final acceptance.
+
+Pending kernel, driver and operating system maintenance remained
+outside the CLI rollout scope.
+
+### Acceptance evidence
+
+The fleet auditor produced timestamped predeployment and
+postdeployment JSON inventory reports.
+
+The postdeployment report recorded successful audits and full
+profile-specific compliance on all seven selected hosts.
+
+Reports are retained as operator-local evidence outside the
+source repository rather than committed as infrastructure data.
+
+All seven source repositories were independently checked for the
+exact accepted release and clean working trees.
+
+Managed configuration verification and status checks excluding
+scripts completed successfully on every audited host.
+
+### CLI release acceptance boundaries
+
+- Full per-host application functionality testing was not performed.
+- The compliance auditor validates declared requirements, not
+  exhaustive system-wide package or executable ownership.
+- Actual restoration from recovery checkpoints remains untested.
+- Comparable predeployment recovery checkpoints were not
+  demonstrated on every host.
+- Independent Docker container continuity verification applies
+  specifically to ZGX.
+- Comprehensive production service availability testing across
+  every host was not performed.
+- APT transaction results do not imply that package installation
+  can never initiate service side effects.
+- Native package manual-installation marks may change during
+  declared baseline reconciliation.
+- Existing unmanaged packages and unused Mise versions may remain
+  installed by design.
+- Pending operating system updates remain a separate maintenance
+  responsibility.
+- UbuntuLab, previously represented by Z270X in the historical
+  rollout, was not included in this seven-host live acceptance.
+- UbuntuLab enrollment scenarios remained covered by CI.
+- OPNsense remains stage-only and outside the Linux compliance
+  denominator.
+
+Deferred applications and independently managed exceptions retain
+their documented ownership and enrollment policies.
+
+**CLI standardization deployment status: Complete.**
+
+**Technical acceptance status: Passed for all seven audited hosts.**
+
+**Accepted production release: `ef2162b`.**
