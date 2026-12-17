@@ -196,22 +196,38 @@ esac
 # and platform validation have completed.
 bootstrap_ui_init
 
-native_packages="
-build-essential
-ca-certificates
-curl
-git
-gzip
-libatomic1
-htop
-openssh-server
-procps
-sudo
-tar
-tmux
-vim
-ripgrep
-"
+# Authoritative native package policy. This is data, not shell code.
+native_catalog="$repo_root/scripts/native-packages.tsv"
+
+[ -r "$native_catalog" ] ||
+    die "native package catalog is unavailable: $native_catalog"
+
+native_catalog_data="$(
+    LC_ALL=C awk -F '\t' '
+        { sub(/\r$/, "") }
+        NR == 1 {
+            if ($0 != "scope\tpackage") exit 1
+            next
+        }
+        NF != 2 { exit 1 }
+        $1 !~ /^(common|any|named|deferred)$/ { exit 1 }
+        $2 !~ /^[a-z0-9][a-z0-9+.-]*$/ { exit 1 }
+        seen[$2]++ { exit 1 }
+        $1 == "common" { common++ }
+        { print }
+        END { if (!common) exit 1 }
+    ' "$native_catalog"
+)" || die "invalid native package catalog"
+
+native_packages="$(
+    printf '%s\n' "$native_catalog_data" |
+        awk -F '\t' '$1 == "common" || $1 == "named" { print $2 }'
+)"
+
+any_native_packages="$(
+    printf '%s\n' "$native_catalog_data" |
+        awk -F '\t' '$1 == "common" || $1 == "any" { print $2 }'
+)"
 
 bootstrap_native_preview() {
     cat <<EOF
@@ -227,11 +243,14 @@ Bootstrap:
 
 Native package policies:
   Named Debian-family profiles: full package baseline below
-  any on Debian-family Linux:   build-essential, libatomic1, ripgrep
+  any on Debian-family Linux:   comprehensive CLI baseline below
   any on other Linux:           externally managed
 
 Named-profile package baseline:
 $(printf '%s\n' "$native_packages" | sed '/^[[:space:]]*$/d;s/^/  - /')
+
+Any-profile package baseline:
+$(printf '%s\n' "$any_native_packages" | sed '/^[[:space:]]*$/d;s/^/  - /')
 
 Portable tools:
   Managed by the pinned Mise configuration after ChezMoi enrollment.
@@ -313,7 +332,7 @@ bootstrap_enhanced_preview() {
         "Named Debian-family profiles: full package baseline"
 
     bootstrap_ui_call nl_ui_status info \
-        "any on Debian-family Linux: build-essential, libatomic1, ripgrep"
+        "any on Debian-family Linux: comprehensive CLI baseline"
 
     bootstrap_ui_call nl_ui_status info \
         "any on other Linux: externally managed"
@@ -323,6 +342,13 @@ bootstrap_enhanced_preview() {
     # Consume the authoritative installer package inventory.
     # Package names are fixed, whitespace-separated identifiers.
     for bootstrap_preview_package in $native_packages; do
+        bootstrap_ui_call nl_ui_status info \
+            "$bootstrap_preview_package"
+    done
+
+    bootstrap_ui_call nl_ui_heading "ANY-PROFILE PACKAGE BASELINE"
+
+    for bootstrap_preview_package in $any_native_packages; do
         bootstrap_ui_call nl_ui_status info \
             "$bootstrap_preview_package"
     done
@@ -532,12 +558,11 @@ bootstrap_ui_call nl_ui_resolved_host_identity "$profile" "$repo_root"
 
 bootstrap_ui_call nl_ui_stage_begin "NATIVE PREREQUISITES"
 
-# Generic Linux hosts install minimal prerequisites and system ripgrep.
-# Named hosts continue using the existing Debian-family baseline.
+# Debian-family hosts converge their declared native package baseline.
+# Other generic Linux hosts retain externally managed prerequisites.
 case "$profile" in
 any)
-    # Manage toolchain prerequisites and privileged diagnostic tooling.
-    # Do not install the full infrastructure package baseline.
+    # General-purpose engineering baseline without server enrollment.
     case "${ID:-}" in
         debian|ubuntu|raspbian)
             command -v sudo >/dev/null 2>&1 ||
@@ -548,10 +573,9 @@ any)
 
             printf '==> Installing generic Linux native prerequisites\n'
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends \
-                build-essential \
-                libatomic1 \
-                ripgrep
+            # shellcheck disable=SC2086
+            sudo apt-get install -y --no-install-recommends --no-upgrade --no-remove \
+                $any_native_packages
             bootstrap_ui_call nl_ui_stage_pass "Generic native prerequisites converged."
             ;;
         *)
@@ -584,7 +608,7 @@ any)
         printf '==> Installing native packages\n'
         sudo apt-get update
         # shellcheck disable=SC2086
-        sudo apt-get install -y $native_packages
+        sudo apt-get install -y --no-install-recommends --no-upgrade --no-remove $native_packages
         bootstrap_ui_call nl_ui_stage_pass "Native package baseline converged."
         ;;
 esac

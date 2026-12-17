@@ -15,7 +15,8 @@ Application declarations are separated from configuration rendering and host-spe
 | Configuration rendering and deployment | ChezMoi |
 | Host identity and platform policy | Host catalog |
 | Host palettes and semantic colors | Theme catalog |
-| System packages and services | Native OS or platform vendor |
+| Native package enrollment | Native package catalog |
+| System package versions and services | Native OS or platform vendor |
 
 Forgejo remains the authoritative repository. GitHub is a public mirror.
 
@@ -30,6 +31,89 @@ Forgejo remains the authoritative repository. GitHub is a public mirror.
 | `private_dot_config/mise/config.toml.tmpl` | Mise configuration renderer |
 | `.chezmoiignore.tmpl` | Application configuration exclusions |
 | `scripts/test-app-catalog.py` | Automated catalog validation |
+| `scripts/native-packages.tsv` | Native package enrollment policy |
+| `scripts/Audit-NovaLabsFleet.ps1` | Read-only fleet inventory |
+
+## Native package policy
+
+Native package enrollment is declared independently of the pinned
+Mise application catalog in `scripts/native-packages.tsv`.
+
+The tab-separated format requires no additional bootstrap parser
+dependencies and is consumed by both the installer and fleet auditor.
+
+| Scope | Enrollment |
+|---|---|
+| `common` | All managed Debian-family Linux profiles |
+| `any` | Additional general-purpose engineering tools |
+| `named` | Existing named-profile infrastructure prerequisites |
+| `deferred` | Inventory only; not automatically installed |
+
+The `any` profile provides the comprehensive general-purpose
+engineering environment.
+
+Named profiles retain their existing native infrastructure requirements.
+Generic non-Debian Linux prerequisites remain externally managed.
+OPNsense remains stage-only.
+
+Native package versions are maintained by the operating system package
+manager rather than exact-pinned by Mise.
+
+APT installation uses `--no-install-recommends`, `--no-upgrade`, and
+`--no-remove`. Necessary dependency changes may still occur.
+
+Native package reconciliation is not a replacement for regular
+operating system security updates or maintenance.
+
+Native package pruning is not supported. Applications outside the
+declared native baseline are preserved.
+
+Packages with unresolved service activation or scheduling behavior
+remain deferred until their installation lifecycle has been validated.
+
+The installer validates catalog structure, scope identifiers, package
+identifiers, duplicate declarations, and the presence of a common
+baseline before using the inventory.
+
+Both bootstrap preview implementations display package requirements
+from the same authoritative catalog.
+
+## Fleet inventory utility
+
+Run from PowerShell 7 or newer on the administration workstation:
+
+    .\scripts\Audit-NovaLabsFleet.ps1
+
+Inspect selected hosts:
+
+    .\scripts\Audit-NovaLabsFleet.ps1 -Targets zgx, proxmox
+
+Inspect selected native packages:
+
+    .\scripts\Audit-NovaLabsFleet.ps1 -Packages jq, rsync
+
+The utility connects through existing SSH aliases using
+noninteractive authentication.
+
+It reads the native package database and existing APT metadata
+without refreshing repositories, installing packages, requesting
+elevated privileges, or changing remote configuration.
+
+By default, it audits every native catalog entry, including deferred
+and profile-specific applications.
+
+Candidate version differences are reported separately from missing
+packages. Candidate availability does not establish that a package
+can be downloaded or safely installed.
+
+Optional JSON export uses `-JsonPath` and refuses to overwrite an
+existing report.
+
+This inventory stage does not yet evaluate profile-specific compliance,
+Mise version ownership, or executable resolution.
+
+Fleet reports are operational artifacts and should remain outside
+the source repository.
 
 ## Application schema
 
