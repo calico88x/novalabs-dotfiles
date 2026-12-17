@@ -45,3 +45,13 @@ sudomise() {
 
   sudo -- "$executable" "$@"
 }
+
+# Use Delta for interactive diffs without replacing the native Git pager.
+# Preserve normal output for pipes, redirections and missing Delta.
+gdiff() {
+  if [[ -t 1 ]] && command_exists delta; then
+    command git -c core.pager=delta diff "$@"
+  else
+    command git diff "$@"
+  fi
+}

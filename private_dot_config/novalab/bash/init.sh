@@ -55,6 +55,18 @@ if [[ -r "${_novalab_bash_dir}/aliases.sh" ]]; then
   source "${_novalab_bash_dir}/aliases.sh"
 fi
 
+# Initialize directory navigation before Starship captures prompt hooks.
+# Preserve native cd and avoid duplicate initialization on shell reload.
+if command -v zoxide >/dev/null 2>&1 &&
+  ! declare -F __zoxide_hook >/dev/null 2>&1
+then
+  if _novalab_zoxide_init="$(zoxide init bash --cmd z)"; then
+    eval "${_novalab_zoxide_init}"
+  fi
+
+  unset _novalab_zoxide_init
+fi
+
 # Starship is provided by Mise on managed hosts.
 if command -v starship >/dev/null 2>&1; then
   # Let Starship manage Python virtual environment indicators.

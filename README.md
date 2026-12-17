@@ -781,6 +781,26 @@ The `lh` and `lh2` aliases suppress standard error output.
 Directory size calculation can require additional filesystem
 traversal and may be expensive on large directory trees.
 
+### Interactive navigation and Git diffs
+
+Native `cd` remains unchanged. Zoxide provides `z` for
+intelligent directory navigation and `zi` for interactive
+directory selection when installed.
+
+The `gdiff` shell function provides enhanced Git diff output
+through Delta when writing to a terminal.
+
+Examples:
+
+    gdiff
+    gdiff --cached
+    gdiff HEAD~1
+
+Native Git diff output is preserved when Delta is unavailable,
+or when output is piped or redirected.
+
+The existing global Git pager is not replaced.
+
 ### Host-specific shell aliases
 
 The canonical NovaLabs host profile is initialized before

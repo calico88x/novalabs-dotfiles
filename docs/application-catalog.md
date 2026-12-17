@@ -238,6 +238,44 @@ and executable startup compatibility on the tested platforms.
 They do not establish full interactive functionality, shell
 integration, or fleet deployment acceptance.
 
+### Interactive CLI integration
+
+Zoxide is initialized after Mise activation and before Starship
+captures shell prompt hooks.
+
+Native `cd` is preserved. The `z` and `zi` commands provide
+directory navigation and interactive directory selection.
+
+Repeated initialization checks for the existing Zoxide hook
+before registering another one. Missing Zoxide does not prevent
+interactive shell startup.
+
+The shared `gdiff` function selects Delta for terminal output
+when the executable is available.
+
+Without Delta, or when standard output is redirected, `gdiff`
+uses native Git diff behavior. Arguments are forwarded unchanged.
+
+The default Git pager configuration is not modified.
+
+The interactive regression suite is available as:
+
+    python3 scripts/test-cli-shell.py
+
+Forgejo provisions exact-pinned Starship and Zoxide binaries
+with SHA-256 verification for the disposable AMD64 test environment.
+
+The suite exercises interactive Bash prompt status preservation,
+directory navigation, repeated initialization, unavailable Zoxide,
+and Git pager selection using isolated temporary environments.
+
+Git pager selection is tested with controlled executable fixtures.
+Full Delta rendering, actual Mise prompt-hook coexistence, and ARM64
+interactive shell behavior require separate live canary validation.
+
+Superfile Zoxide support remains unchanged pending native
+interactive validation.
+
 ### Deferred applications
 
 Additional tools are evaluated against the existing native and
