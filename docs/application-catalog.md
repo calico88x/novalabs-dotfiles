@@ -619,11 +619,13 @@ No application-specific aliases or executable wrappers are required.
 
 The activation logic respects `XDG_CONFIG_HOME`. However, ChezMoi currently deploys these files under `~/.config`. Custom XDG configuration locations require separately arranged file placement.
 
-Start a fresh login shell after reconciliation to activate the managed environment.
+Establish a fresh interactive session after reconciliation to
+activate the managed environment. Reconnect over SSH or open a
+new independent terminal session.
 
-```bash
-exec bash -l
-```
+An existing shell may retain activation state and exported prompt
+configuration. Shell replacement or repeated sourcing is not a
+substitute for fresh-session acceptance after integration updates.
 
 ### Shared tui-kit palette
 
@@ -1230,6 +1232,59 @@ deployment denominator.
 The consolidated host-by-host acceptance records, application
 enrollment matrix, recovery provisions, deployment metrics, and
 validation limitations are maintained in
+[Fleet Rollout and Acceptance](fleet-rollout.md).
+
+## CLI standardization fleet acceptance
+
+The CLI standardization initiative completed production deployment
+and technical acceptance on December 17, 2026.
+
+The accepted production release is `ef2162b`, incorporating:
+
+- Pull request #32: CLI usability and fleet application baseline.
+- Pull request #33: Mise activation lifecycle correction.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Native package requirements satisfied | 200/248 | 248/248 |
+| Mise application requirements satisfied | 176/206 | 206/206 |
+| Combined requirements satisfied | 376/454 | 454/454 |
+| Fully compliant audited hosts | 0/7 | 7/7 |
+
+All seven audited hosts synchronized to the accepted release,
+passed managed configuration verification, and reported working
+interactive exit status presentation in fresh SSH sessions.
+
+The rollout installed 48 missing declared native requirements,
+five native dependencies, and 30 pinned portable application
+instances covering six newly introduced application identifiers.
+
+No native package upgrades or removals were reported by the
+bootstrap installation transactions.
+
+The AMD64 and ARM64 canaries additionally validated repeated
+shell initialization, prompt-hook idempotence, and recovery
+checkpoint integrity.
+
+The ZGX canary independently verified that all 21 previously
+running Docker containers retained their identities, start times
+and restart counts. Both existing btop binaries and the GPU-enabled
+btop configuration were preserved byte-for-byte.
+
+These results establish declared application compliance and
+configuration convergence for the seven audited hosts. They do
+not establish exhaustive functionality testing of every application
+or every production workload.
+
+UbuntuLab remains covered by profile regression scenarios but
+was not included in this live rollout. The preceding eight-host
+infrastructure TUI acceptance results remain unchanged.
+
+OPNsense remains stage-only and outside native Linux application
+convergence.
+
+Detailed deployment metrics, corrective release history, evidence
+and acceptance boundaries are maintained in
 [Fleet Rollout and Acceptance](fleet-rollout.md).
 
 ## Application updates
