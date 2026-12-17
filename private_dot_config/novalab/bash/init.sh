@@ -72,7 +72,17 @@ if command -v starship >/dev/null 2>&1; then
   # Let Starship manage Python virtual environment indicators.
   export VIRTUAL_ENV_DISABLE_PROMPT=1
 
-  eval "$(starship init bash)"
+  # Initialize prompt hooks once per interactive shell.
+  # Reinitialization can disrupt command status tracking.
+  if [[ "${_novalab_starship_initialized:-0}" != 1 ]]; then
+    if _novalab_starship_init="$(starship init bash)"; then
+      if eval "${_novalab_starship_init}"; then
+        _novalab_starship_initialized=1
+      fi
+    fi
+
+    unset _novalab_starship_init
+  fi
 fi
 
 unset _novalab_bash_dir

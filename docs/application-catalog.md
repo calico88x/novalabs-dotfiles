@@ -250,6 +250,13 @@ Repeated initialization checks for the existing Zoxide hook
 before registering another one. Missing Zoxide does not prevent
 interactive shell startup.
 
+Starship initialization is guarded once per interactive shell
+to preserve command status tracking during shell reloads.
+The initialization marker is not exported to child shells.
+
+Start a fresh Bash session after changing prompt initialization
+logic or upgrading the Starship executable.
+
 The shared `gdiff` function selects Delta for terminal output
 when the executable is available.
 
