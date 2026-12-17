@@ -203,6 +203,9 @@ jobs:
               printf "\n=== Interactive CLI integration ===\n"
               python3 scripts/test-cli-shell.py
 
+              printf "\n=== Fleet compliance policy ===\n"
+              python3 scripts/fleet-compliance.py --self-test
+
               printf "\n=== Theme environment ===\n"
               bash scripts/test-theme-env.sh
 

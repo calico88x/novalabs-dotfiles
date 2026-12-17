@@ -109,8 +109,54 @@ can be downloaded or safely installed.
 Optional JSON export uses `-JsonPath` and refuses to overwrite an
 existing report.
 
-This inventory stage does not yet evaluate profile-specific compliance,
-Mise version ownership, or executable resolution.
+The optional compliance mode evaluates the complete native and
+Mise inventories against the policy in the local Git checkout:
+
+    .\scripts\Audit-NovaLabsFleet.ps1 -Compliance
+
+Compliance mode requires Python 3.11 or newer on the administration
+workstation. It currently supports managed Debian-family Linux hosts.
+The OPNsense stage-only environment is outside its scope.
+
+The evaluator consumes `hosts.toml`, `apps.toml`, and
+`native-packages.tsv`. It considers profile eligibility, explicit
+exclusions, optional Docker enrollment and declared native scopes.
+
+Required Mise applications must be installed, active, requested at
+the exact catalog pin and resolve through an executable within their
+declared installation directory. Rustup's rustc shim is an explicit
+resolution exception.
+
+The evaluator does not launch an interactive remote shell or execute
+the audited applications. Mise executable selection is not equivalent
+to verifying actual interactive PATH precedence.
+
+Additional installed applications, deferred packages, APT candidate
+version differences and ZGX's externally managed btop remain
+informational rather than compliance failures.
+
+Host identity checks cover enrolled profile, hostname, distribution
+ID and architecture. Infrastructure marker files and service health
+remain separate live validation requirements.
+
+Compliance mode cannot be combined with `-Packages`, because an
+incomplete native inventory cannot establish full compliance.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Successful audit; compliant when compliance mode is requested |
+| 1 | Audit execution failure |
+| 2 | Successful audit with detected compliance drift |
+
+Compliance JSON reports use schema version 2. The default inventory
+mode retains schema version 1.
+
+The isolated policy regression suite is executed in Forgejo CI:
+
+    python3 scripts/fleet-compliance.py --self-test
+
+Remote SSH transport and actual host observations require separate
+live validation.
 
 Fleet reports are operational artifacts and should remain outside
 the source repository.
