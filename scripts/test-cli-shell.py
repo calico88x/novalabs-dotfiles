@@ -295,10 +295,33 @@ def test_shell(workspace, with_mise):
                 0,
             )
             check_status(shell, "builtin cd .", 0)
+
+            check_status(
+                shell,
+                '[[ "${_novalab_mise_initialized:-0}" == 1 ]]',
+                0,
+            )
+
+            # Independently require exactly one Mise prompt hook.
+            # Hook equality alone cannot detect duplicates at startup.
+            check_status(
+                shell,
+                'hooks="${PROMPT_COMMAND-};${STARSHIP_PROMPT_COMMAND-}"; '
+                '[[ "$hooks" == *"_mise_hook_prompt_command"* && '
+                '"${hooks#*_mise_hook_prompt_command}" '
+                '!= *"_mise_hook_prompt_command"* ]]',
+                0,
+            )
         else:
             check_status(
                 shell,
                 "! declare -F _mise_hook_prompt_command >/dev/null",
+                0,
+            )
+
+            check_status(
+                shell,
+                '[[ "${_novalab_mise_initialized:-0}" != 1 ]]',
                 0,
             )
             check_status(
@@ -325,6 +348,16 @@ def test_shell(workspace, with_mise):
         )
 
         print("PASS: native cd and Zoxide navigation")
+
+        # A child shell must independently initialize its own hooks.
+        check_status(
+            shell,
+            "bash --noprofile --norc -c "
+            "'[[ -z ${_novalab_mise_initialized+x} && "
+            "-z ${_novalab_starship_initialized+x} && "
+            "-z ${_novalab_history_sync_initialized+x} ]]'",
+            0,
+        )
 
         snapshot = (
             'declare -p PS0 PROMPT_COMMAND STARSHIP_PROMPT_COMMAND '
