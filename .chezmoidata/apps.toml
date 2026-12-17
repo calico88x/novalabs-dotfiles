@@ -191,3 +191,38 @@ profiles = ["all-linux"]
 backend = "github:tui-tools/tui-ssh"
 version = "1.0.0"
 profiles = ["all-linux"]
+
+
+# ============================================================
+# CLI productivity and engineering tools
+# ============================================================
+
+[apps.delta]
+backend = "aqua:dandavison/delta"
+version = "0.24.0"
+profiles = ["all-linux"]
+
+[apps.hyperfine]
+backend = "aqua:sharkdp/hyperfine"
+version = "2.0.0"
+profiles = ["any"]
+
+[apps.just]
+backend = "aqua:casey/just"
+version = "1.59.0"
+profiles = ["any"]
+
+[apps.tealdeer]
+backend = "aqua:tealdeer-rs/tealdeer"
+version = "1.9.1"
+profiles = ["all-linux"]
+
+[apps.yq]
+backend = "aqua:mikefarah/yq"
+version = "4.55.1"
+profiles = ["all-linux"]
+
+[apps.zoxide]
+backend = "aqua:ajeetdsouza/zoxide"
+version = "0.11.0"
+profiles = ["all-linux"]

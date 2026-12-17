@@ -38,6 +38,21 @@ COMMON_INFRASTRUCTURE_TUIS = (
     "github:tui-tools/tui-ssh",
 )
 
+# CLI productivity tools required on every managed Linux profile.
+COMMON_CLI_TOOLS = (
+    "aqua:dandavison/delta",
+    "aqua:tealdeer-rs/tealdeer",
+    "aqua:mikefarah/yq",
+    "aqua:ajeetdsouza/zoxide",
+)
+
+# Additional engineering tools reserved for the general-purpose profile.
+ANY_ENGINEERING_TOOLS = (
+    "aqua:casey/just",
+    "aqua:sharkdp/hyperfine",
+)
+
+
 # Explicit application enrollment policies.
 K9S_PROFILES = frozenset({"any", "lovelace", "worker1"})
 DIVE_PROFILES = frozenset({"any", "docker", "zgx"})
@@ -175,6 +190,18 @@ def test_profile(catalog, hosts, profile, with_docker=False):
         hosts[profile]["kernel"] == "linux"
         and hosts[profile]["mutation"] == "managed"
     )
+
+    for backend in COMMON_CLI_TOOLS:
+        require(
+            (backend in actual) == managed_linux,
+            f"{label}: common CLI policy violation: {backend}",
+        )
+
+    for backend in ANY_ENGINEERING_TOOLS:
+        require(
+            (backend in actual) == (managed_linux and profile == "any"),
+            f"{label}: engineering CLI policy violation: {backend}",
+        )
 
     for backend in COMMON_INFRASTRUCTURE_TUIS:
         require(

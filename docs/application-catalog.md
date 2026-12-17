@@ -179,6 +179,79 @@ The application backend identifier must be unique within the catalog.
 
 Do not commit floating version selectors such as `latest`, `stable`, or partial version numbers.
 
+## CLI productivity and engineering tools
+
+The CLI standardization initiative extends the existing portable
+application baseline with complementary productivity and engineering
+tools.
+
+| Application | Executable | Purpose | Enrollment |
+|---|---|---|---|
+| Delta | `delta` | Enhanced Git diff presentation | All managed Linux profiles |
+| Tealdeer | `tldr` | Concise command documentation | All managed Linux profiles |
+| yq (Mike Farah) | `yq` | YAML processing and transformation | All managed Linux profiles |
+| Zoxide | `zoxide` | Intelligent directory navigation | All managed Linux profiles |
+| Just | `just` | Command and task automation | `any` |
+| Hyperfine | `hyperfine` | Command performance benchmarking | `any` |
+
+All six applications use Aqua backends and exact version pins in
+`.chezmoidata/apps.toml`.
+
+These applications remain user-level tools. Their installation
+does not modify sudo PATH policy or authorize privileged execution.
+
+The native `cd` and `ls` commands remain available without
+replacement. Application enrollment is independent of optional
+shell and Git integration.
+
+### Cross-platform installation validation
+
+The six applications were validated with the existing pinned
+Mise version, `2026.8.9`, in isolated temporary environments.
+
+| Host | Architecture | Distribution | Installations | Executable smoke tests | Temporary size |
+|---|---|---|---|---|---|
+| OpsLab | AMD64 | Ubuntu 24.04.5 LTS | 6/6 | 6/6 | 47 MiB |
+| ZGX | ARM64 | Ubuntu 24.04.5 LTS | 6/6 | 6/6 | 42 MiB |
+| Docker | AMD64 | Ubuntu 22.04.5 LTS | 6/6 | 6/6 | 47 MiB |
+
+All eighteen executables resolved from the isolated Mise
+installation directories and matched the native architecture.
+
+Delta and Hyperfine used dynamically linked GNU/Linux binaries.
+The remaining four applications used statically linked or
+static-PIE binaries.
+
+Both dynamically linked applications passed executable smoke
+testing on the older Ubuntu 22.04 host.
+
+Mise reported checksum processing during all eighteen installations
+and successful Cosign verification for yq on all three hosts.
+Repository-managed cryptographic artifact pins remain outside
+the scope of this validation.
+
+No sudo, source compilation, architecture overrides, permanent
+application enrollment or ChezMoi reconciliation was required.
+
+These results establish backend compatibility, version availability
+and executable startup compatibility on the tested platforms.
+They do not establish full interactive functionality, shell
+integration, or fleet deployment acceptance.
+
+### Deferred applications
+
+Additional tools are evaluated against the existing native and
+portable baselines before enrollment.
+
+- Dust overlaps with native disk inspection tools and LSD listings.
+- Yazi overlaps with the existing managed Superfile installation.
+- HTTPie overlaps with curl, wget and jq workflows.
+- Direnv requires a separate shell integration and project trust review.
+- iperf3 and sysstat require native package lifecycle review.
+
+Deferral does not remove existing installations or prevent
+host-local use.
+
 ## Infrastructure TUI applications
 
 The application catalog includes infrastructure administration, diagnostics, and observability tools.
