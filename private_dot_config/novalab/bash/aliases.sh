@@ -13,8 +13,6 @@ then
   alias fd='fdfind'
 fi
 
-
-
 # Short names for the shared terminal interfaces.
 if command -v lazygit >/dev/null 2>&1; then
   alias lzg='lazygit'
@@ -24,14 +22,21 @@ if command -v lazydocker >/dev/null 2>&1; then
   alias lzd='lazydocker'
 fi
 
-# LSD for LL
-if command -v lsd >/dev/null 2>&1; then
-  alias ll='lsd -lahF --group-dirs=first'
-fi
+# Restore native ls behavior.
+unalias ls 2>/dev/null || true
 
-# LSD for LS
+# Enhanced directory listings using lsd.
 if command -v lsd >/dev/null 2>&1; then
-  alias ls='lsd'
+  # Detailed listing with hidden files and directories first.
+  alias ll='lsd -lahF --group-dirs=first'
+
+  # Detailed listing with calculated directory sizes.
+  # Suppress filesystem traversal diagnostics.
+  alias lh='lsd -lahF --group-dirs=first --total-size 2>/dev/null'
+
+  # Detailed tree view, limited to two levels of display.
+  # Include calculated directory sizes and suppress diagnostics.
+  alias lh2='lsd -lahF --group-dirs=first --total-size --tree --depth 2 2>/dev/null'
 fi
 
 # Kubecolor for kubectl

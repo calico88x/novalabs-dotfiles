@@ -53,6 +53,9 @@ SCENARIOS = (
 )
 
 
+STATUS_CODES = (0, 1, 42, 126, 127, 130, 0)
+
+
 def require(condition, message):
     """Fail explicitly, including under Python optimization."""
     if not condition:
@@ -166,6 +169,24 @@ def check_configuration(profile, rendered, theme):
         f"{profile}: incomplete custom modules",
     )
 
+    require(
+        prompt.count("$status") == 1
+        and "$status$line_break" in prompt,
+        f"{profile}: incorrect exit status placement",
+    )
+
+    status = config["status"]
+
+    require(
+        status["disabled"] is False
+        and status["success_symbol"] == ""
+        and status["format"] == "[ Exit Code: $status]($style)"
+        and status["style"] == "bold fg:error"
+        and status["map_symbol"] is False
+        and status["pipestatus"] is False,
+        f"{profile}: incorrect exit status configuration",
+    )
+
     module = config["custom"]["python_env"]
 
     require(
@@ -228,7 +249,55 @@ def check_runtime(profile, config_path, home):
             f"{profile}/{name}: {result.stderr.strip()}",
         )
 
-    print(f"PASS: {profile}: {len(SCENARIOS)} runtime scenarios")
+    for code in STATUS_CODES:
+        result = subprocess.run(
+            ["starship", "prompt", f"--status={code}"],
+            env={**base_env, "STARSHIP_SHELL": "bash"},
+            cwd=home,
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+            timeout=10,
+        )
+
+        plain = ANSI.sub("", result.stdout)
+        # Normalize nonprinting Bash prompt delimiters.
+        plain = plain.replace(r"\[", "").replace(r"\]", "")
+        plain = plain.replace("\x01", "").replace("\x02", "")
+        lines = plain.splitlines()
+
+        require(
+            len(lines) == 2,
+            f"{profile}/{code}: expected two prompt lines: {plain!r}",
+        )
+
+        expected = f" Exit Code: {code}" if code else ""
+
+        require(
+            lines[0].endswith("\ue0b0" + expected),
+            f"{profile}/{code}: incorrect first-line ending: {lines[0]!r}; expected suffix={expected!r}; raw={result.stdout!r}",
+        )
+
+        require(
+            plain.count("Exit Code:") == (1 if code else 0),
+            f"{profile}/{code}: incorrect exit indicator count",
+        )
+
+        require(
+            lines[1].rstrip().endswith("\u276f"),
+            f"{profile}/{code}: missing command chevron",
+        )
+
+        if code:
+            require(
+                "38;2;255;85;85" in result.stdout.splitlines()[0],
+                f"{profile}/{code}: missing exit indicator color",
+            )
+
+    print(
+        f"PASS: {profile}: {len(SCENARIOS)} environment scenarios, "
+        f"{len(STATUS_CODES)} exit status scenarios"
+    )
 
 
 def main():
@@ -275,7 +344,7 @@ def main():
                 )
 
             profiles += 1
-            runtime_checks += len(SCENARIOS)
+            runtime_checks += len(SCENARIOS) + len(STATUS_CODES)
 
     print(f"PASS: {profiles} Starship profiles validated")
     print(f"PASS: {runtime_checks} runtime scenarios validated")

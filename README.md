@@ -227,7 +227,7 @@ flowchart TD
 
 | Profile | Host identity | Platform | Runtime policy | Status |
 |---|---|---|---|---|
-| `any` | Any hostname | Linux AMD64/ARM64 | Shared userland tools; minimal native prerequisites | Ready for testing |
+| `any` | Any hostname | Linux AMD64/ARM64 | Comprehensive general-purpose engineering environment | Ready for testing |
 | `proxmox` | `nova` | Debian AMD64 | no Docker | migrated |
 | `docker` | `docker` | Debian/Ubuntu AMD64 | Docker external; LazyDocker managed | migrated |
 | `pihole` | `pihole`, `pihole2` | Debian/Raspbian AMD64 | no Docker | migrated |
@@ -263,7 +263,14 @@ registration or host-specific configuration is required.
 - Required compilation tools for source-built applications
 - Network access for initial tool installation
 
-The generic bootstrap installs minimal native prerequisites for the shared Mise toolchain and privileged diagnostics. On Debian-family distributions, these are currently `build-essential`, `libatomic1`, and `ripgrep`, installed through APT before ChezMoi configuration is applied.
+The generic bootstrap provides a comprehensive general-purpose
+engineering environment. On Debian-family Linux, the `any` profile
+converges the common native package baseline and additional
+engineering tools declared in `scripts/native-packages.tsv`
+before ChezMoi configuration is applied.
+
+Unlike named infrastructure profiles, `any` does not automatically
+enroll the OpenSSH server.
 
 On other Linux distributions, native dependencies remain externally managed. Install a compatible C build toolchain and the `libatomic.so.1` runtime library using the distribution's package manager.
 
@@ -533,10 +540,13 @@ echo "$NOVALAB_HOST_PROFILE"
 ```
 
 For an unregistered Linux machine, choose `any`. This applies the
-shared NovaLabs configuration without requiring a dedicated host
-definition. Unlike named Debian-family profiles, `any` converges only
-`build-essential`, `libatomic1`, and `ripgrep` on Debian-family Linux. On other Linux
-distributions, native dependencies are externally managed.
+comprehensive NovaLabs engineering environment without requiring a
+dedicated host definition.
+
+On Debian-family Linux, the bootstrap converges the common native
+package baseline and additional general-purpose engineering tools.
+On other Linux distributions, native dependencies remain externally
+managed.
 
 ### High-scrutiny enrollment
 
@@ -754,6 +764,43 @@ Common mappings:
 | `private_dot_config/lazyjournal/create_config.yml.tmpl` | `~/.config/lazyjournal/config.yml` (create-only) |
 | `private_dot_config/netdoc/create_theme.tmpl` | `~/.config/netdoc/theme` (create-only) |
 
+### Directory listing aliases
+
+The native `ls` command is preserved without an alias override.
+Enhanced directory listings are provided explicitly through `lsd`
+when the executable is available.
+
+| Command | Behavior |
+|---|---|
+| `ls` | Native operating system directory listing |
+| `ll` | Detailed listing with hidden files and directories first |
+| `lh` | Detailed listing with calculated directory sizes |
+| `lh2` | Detailed tree view with calculated directory sizes and two levels of display |
+
+The `lh` and `lh2` aliases suppress standard error output.
+Directory size calculation can require additional filesystem
+traversal and may be expensive on large directory trees.
+
+### Interactive navigation and Git diffs
+
+Native `cd` remains unchanged. Zoxide provides `z` for
+intelligent directory navigation and `zi` for interactive
+directory selection when installed.
+
+The `gdiff` shell function provides enhanced Git diff output
+through Delta when writing to a terminal.
+
+Examples:
+
+    gdiff
+    gdiff --cached
+    gdiff HEAD~1
+
+Native Git diff output is preserved when Delta is unavailable,
+or when output is piped or redirected.
+
+The existing global Git pager is not replaced.
+
 ### Host-specific shell aliases
 
 The canonical NovaLabs host profile is initialized before
@@ -869,7 +916,7 @@ colors, interface surfaces, and application-specific appearance preferences.
 
 | Component | Configuration strategy |
 |---|---|
-| Starship | Explicit per-profile templates with shared environment module |
+| Starship | Explicit per-profile templates with shared environment and exit status modules |
 | Fastfetch | Explicit per-profile templates |
 | btop | Generated host-specific theme |
 | tui-kit applications | Generated shared RGB palette |
@@ -895,6 +942,25 @@ remains responsible for interpreter version display.
 
 Managed Bash initialization suppresses native Python virtual
 environment prompt prefixes when Starship is available.
+
+### Command exit status
+
+All Starship profiles consume a shared exit status configuration
+from `.chezmoitemplates/starship/shared/status.toml.tmpl`.
+
+Successful commands retain the existing green command chevron
+without displaying an additional status indicator.
+
+Nonzero exit codes display `Exit Code: <number>` immediately
+after the final first-line Powerline segment, using the profile's
+semantic error color. The existing red command chevron is preserved.
+
+The implementation uses Starship's native status module without
+additional shell hooks or custom commands.
+
+Automated regression coverage validates successful and nonzero
+exit statuses, indicator placement, and error coloring across
+all nine rendered profiles.
 
 Starship source templates use the `.toml.tmpl` extension to
 distinguish ChezMoi templates from rendered TOML configuration.
@@ -1133,28 +1199,58 @@ If the bootstrap pins are intentionally changed, validate the new Mise and ChezM
 
 ## Native package baseline
 
-The current Debian-family bootstrap baseline is:
+Native package enrollment is declared in the authoritative catalog:
 
-```text
-build-essential
-ca-certificates
-curl
-git
-gzip
-libatomic1
-htop
-openssh-server
-procps
-sudo
-tar
-tmux
-vim
-ripgrep
-```
+`scripts/native-packages.tsv`
 
-Native packages are converged with `apt-get`.
+| Scope | Purpose |
+|---|---|
+| `common` | Shared Debian-family Linux baseline |
+| `any` | Additional general-purpose engineering tools |
+| `named` | Named-profile infrastructure prerequisites |
+| `deferred` | Inventory only; excluded from automatic installation |
 
-This layer is for OS-level prerequisites and tools that should remain distribution-managed. Portable CLI tools should normally use Mise instead.
+The `any` profile receives the common baseline and additional
+engineering tools. Named profiles receive the common baseline
+and their existing infrastructure prerequisites.
+
+Both bootstrap preview implementations display the native
+package inventories directly from the catalog.
+
+Native packages are converged through APT using:
+
+    apt-get install -y --no-install-recommends --no-upgrade --no-remove
+
+Necessary dependency changes may still occur. Native package
+convergence is not a substitute for regular operating system
+security updates.
+
+Native package versions remain distribution-managed.
+Portable userland applications normally use exact-pinned Mise
+installations.
+
+Tools intended for privileged administration should use
+system-owned executables. User-writable Mise installations
+must not be exposed to privileged execution through sudo
+PATH modifications or system-level symbolic links.
+
+Native package pruning is not supported.
+
+### Fleet package inventory
+
+From the administration workstation, execute the read-only
+PowerShell fleet audit:
+
+    .\scripts\Audit-NovaLabsFleet.ps1
+
+The utility uses configured SSH aliases and reads package
+installation state and existing APT candidate metadata.
+
+It does not install packages, refresh repositories, request
+elevated privileges, or modify remote hosts.
+
+See [Application Catalog](docs/application-catalog.md)
+for enrollment policy and inventory usage.
 
 ### Ripgrep privilege-boundary policy
 

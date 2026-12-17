@@ -35,6 +35,7 @@ reset_fixture() {
     mkdir -p "$FIXTURE/scripts/lib" "$FIXTURE/.chezmoidata" \
         "$FIXTURE/.chezmoiscripts" "$HOME_FIX/.local/bin" "$BIN" "$TMP"
     cp "$ROOT/scripts/lib/bootstrap-ui.sh" "$FIXTURE/scripts/lib/"
+    cp "$ROOT/scripts/native-packages.tsv" "$FIXTURE/scripts/"
     cp "$ROOT/.chezmoidata/theme.toml" "$FIXTURE/.chezmoidata/"
     # Preserve historical cutoffs and add a Stage 08 cutoff.
     # The application fixture redirects all managed paths before execution.
@@ -202,7 +203,7 @@ case "$1" in
     install)
         shift
         case "$*" in
-            '-y --no-install-recommends build-essential libatomic1 ripgrep'|'-y build-essential ca-certificates curl git gzip libatomic1 htop openssh-server procps sudo tar tmux vim ripgrep') ;;
+            '-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt'|'-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd openssh-server') ;;
             *) exit 98 ;;
         esac
         printf 'apt-install:%s\n' "$*" >> "$TRACE"
@@ -539,14 +540,14 @@ reset_fixture extended
 run_apply
 extended_success
 contains '[OK] Generic native prerequisites converged.'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply boundary
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply boundary
 pass 'Generic Debian-family minimal prerequisites and configuration'
 
 reset_fixture extended
 run_apply FIXTURE_PROFILE=lovelace
 extended_success
 contains '[OK] Native package baseline converged.'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y build-essential ca-certificates curl git gzip libatomic1 htop openssh-server procps sudo tar tmux vim ripgrep' apply boundary
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd openssh-server' apply boundary
 pass 'Named Debian-family full native baseline'
 
 reset_fixture extended
@@ -578,7 +579,7 @@ run_apply INSTALL_APT_STATUS=52
 status 52
 absent '[OK] Generic native prerequisites converged.'
 absent '[05/08]'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep'
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt'
 pass 'APT install failure preserves exit status'
 
 reset_fixture extended
@@ -587,7 +588,7 @@ status 53
 contains '[05/08] CONFIGURATION RECONCILIATION'
 absent '[OK] Managed configuration reconciled.'
 absent 'REACHED_STAGE_06_BOUNDARY'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply
 pass 'ChezMoi apply failure preserves exit status'
 
 reset_fixture extended
@@ -597,7 +598,7 @@ status 0
 contains 'REACHED_STAGE_06_BOUNDARY'
 contains 'NATIVE_APPLY_OUTPUT'
 absent '[04/08]'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply boundary
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply boundary
 pass 'Native and configuration execution without presentation'
 
 reset_fixture extended
@@ -615,7 +616,7 @@ status 0
 contains 'REACHED_STAGE_06_BOUNDARY'
 contains 'NATIVE_APPLY_OUTPUT'
 absent '[05/08]'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply boundary
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply boundary
 pass 'Stage 04 presentation failure preserves native execution'
 
 # Application fixtures execute the real control flow through Stage 07.
@@ -630,7 +631,7 @@ app_prefix() {
 }
 managed_run() { run_apply FIXTURE_PROFILE=proxmox FIXTURE_CHRONYTOP=managed "$@"; }
 managed_trace() {
-    trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y build-essential ca-certificates curl git gzip libatomic1 htop openssh-server procps sudo tar tmux vim ripgrep' apply mise-install "$@"
+    trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd openssh-server' apply mise-install "$@"
 }
 no_stage_file() {
     [[ -z "$(find "$FIXTURE/managed" -name '.chronytop.*' -print -quit)" ]] || fail 'Staged binary leaked'
@@ -646,7 +647,7 @@ reset_fixture applications
 run_apply
 app_prefix
 contains '[SKIP] Chronytop is not managed for this profile.'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply mise-install boundary
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply mise-install boundary
 pass 'Application convergence and skipped Chronytop'
 
 reset_fixture applications
@@ -655,7 +656,7 @@ status 61
 absent '[OK] Declared application versions converged.'
 absent '[07/08]'
 absent 'REACHED_STAGE_08_BOUNDARY'
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply mise-install
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply mise-install
 pass 'Mise convergence failure preserves exit status'
 
 reset_fixture applications
@@ -731,7 +732,7 @@ pass 'Chronytop final version failure preserves exit status'
 reset_fixture applications
 run_apply FIXTURE_CHRONYTOP=managed
 chronytop_failed 1
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply mise-install
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply mise-install
 pass 'Chronytop managed policy rejects non-Proxmox profile'
 
 reset_fixture applications
@@ -744,7 +745,7 @@ pass 'Chronytop requires existing Chrony executable'
 reset_fixture applications
 run_apply FIXTURE_CHRONYTOP=invalid
 chronytop_failed 1
-trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply mise-install
+trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply mise-install
 pass 'Unsupported Chronytop policy retains guard'
 
 reset_fixture applications
@@ -773,7 +774,7 @@ pass 'Chronytop presentation failure preserves execution'
 
 # Full-length fixtures reach the natural production exit.
 full_trace() {
-    trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends build-essential libatomic1 ripgrep' apply mise-install "$@"
+    trace_is version version enroll render-validator validate profile with-docker chronytop-policy apt-update 'apt-install:-y --no-install-recommends --no-upgrade --no-remove bind9-dnsutils build-essential ca-certificates curl duf ethtool git gzip htop jq libatomic1 lsof make mtr-tiny ncdu netcat-openbsd openssl procps psmisc ripgrep rsync strace sudo tar tcpdump tmux traceroute tree unzip vim wget xz-utils zip zstd git-lfs rclone shellcheck shfmt' apply mise-install "$@"
 }
 full_success() {
     status 0

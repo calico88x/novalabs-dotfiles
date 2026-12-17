@@ -426,6 +426,38 @@ All nine additional checkpoints passed on AMD64 Ubuntu WSL:
 The combined apply-prefix suite contains 29 passing checkpoints. These
 results establish isolated acceptance through Stage 05, not live apply acceptance.
 
+#### Native package catalog expansion
+
+The Phase 4.08 results above describe the original acceptance
+baseline.
+
+The CLI standardization initiative subsequently introduces
+a declarative native package catalog at
+`scripts/native-packages.tsv`.
+
+The current Debian-family policy includes:
+
+- A common native package baseline.
+- Additional engineering tools for the `any` profile.
+- Existing named-profile infrastructure prerequisites.
+- Deferred packages excluded from automatic installation.
+
+Both native and enhanced previews consume the authoritative
+catalog and display the named-profile and any-profile inventories.
+
+Invalid or unavailable catalogs are rejected before host
+reconciliation.
+
+Native package convergence uses `--no-install-recommends`,
+`--no-upgrade`, and `--no-remove`. Dependency changes may
+still occur.
+
+The isolated integration and runtime fixtures retain independent
+package expectations and mocked APT execution.
+
+The historical Phase 4.08 acceptance results do not constitute
+validation of the expanded package policy.
+
 ### Application convergence and Chronytop integration
 
 Phase 4.09 instruments stages 06 and 07 without changing the existing

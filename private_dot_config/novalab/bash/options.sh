@@ -14,18 +14,22 @@ shopt -s checkwinsize
 shopt -s cmdhist
 shopt -s histappend
 
-# Write new commands to the history file after every prompt.
-_novalab_history_sync='history -a'
+# Register history synchronization before prompt initialization.
+# Do not rewrite an active Starship prompt hook during shell reloads.
+if [[ "${_novalab_history_sync_initialized:-0}" != 1 ]]; then
+  _novalab_history_sync='history -a'
 
-if [[ -n "${PROMPT_COMMAND:-}" ]]; then
-  case ";${PROMPT_COMMAND};" in
-    *";${_novalab_history_sync};"*) ;;
-    *) PROMPT_COMMAND="${_novalab_history_sync};${PROMPT_COMMAND}" ;;
-  esac
-else
-  PROMPT_COMMAND="${_novalab_history_sync}"
+  if [[ -n "${PROMPT_COMMAND:-}" ]]; then
+    case ";${PROMPT_COMMAND};" in
+      *";${_novalab_history_sync};"*) ;;
+      *) PROMPT_COMMAND="${_novalab_history_sync};${PROMPT_COMMAND}" ;;
+    esac
+  else
+    PROMPT_COMMAND="${_novalab_history_sync}"
+  fi
+
+  export PROMPT_COMMAND
+
+  _novalab_history_sync_initialized=1
+  unset _novalab_history_sync
 fi
-
-export PROMPT_COMMAND
-
-unset _novalab_history_sync

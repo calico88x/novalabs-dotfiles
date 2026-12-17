@@ -50,6 +50,9 @@ reset_fixture() {
     cp "$ROOT/install.sh" \
         "$FIXTURE/install.sh"
 
+    cp "$ROOT/scripts/native-packages.tsv" \
+        "$FIXTURE/scripts/native-packages.tsv"
+
     cp "$ROOT/scripts/lib/bootstrap-ui.sh" \
         "$FIXTURE/scripts/lib/bootstrap-ui.sh"
 
@@ -86,7 +89,7 @@ require_preview() {
 require_enhanced() {
     require_preview
     local heading
-    for heading in "BOOTSTRAP PREVIEW" "SYSTEM IDENTITY"         "BOOTSTRAP RUNTIME" "HOST ENROLLMENT" "BOOTSTRAP PLAN"         "NATIVE PACKAGE POLICIES" "NAMED-PROFILE PACKAGE BASELINE"         "PORTABLE TOOLS" "PREVIEW COMPLETE"
+    for heading in "BOOTSTRAP PREVIEW" "SYSTEM IDENTITY"         "BOOTSTRAP RUNTIME" "HOST ENROLLMENT" "BOOTSTRAP PLAN"         "NATIVE PACKAGE POLICIES" "NAMED-PROFILE PACKAGE BASELINE" "ANY-PROFILE PACKAGE BASELINE"         "PORTABLE TOOLS" "PREVIEW COMPLETE"
     do
         grep -Fxq "$heading" "$OUTPUT" || fail "Missing $heading"
     done
@@ -144,24 +147,85 @@ Bootstrap:
 
 Native package policies:
   Named Debian-family profiles: full package baseline below
-  any on Debian-family Linux:   build-essential, libatomic1, ripgrep
+  any on Debian-family Linux:   comprehensive CLI baseline below
   any on other Linux:           externally managed
 
 Named-profile package baseline:
+  - bind9-dnsutils
   - build-essential
   - ca-certificates
   - curl
+  - duf
+  - ethtool
   - git
   - gzip
-  - libatomic1
   - htop
-  - openssh-server
+  - jq
+  - libatomic1
+  - lsof
+  - make
+  - mtr-tiny
+  - ncdu
+  - netcat-openbsd
+  - openssl
   - procps
+  - psmisc
+  - ripgrep
+  - rsync
+  - strace
   - sudo
   - tar
+  - tcpdump
   - tmux
+  - traceroute
+  - tree
+  - unzip
   - vim
+  - wget
+  - xz-utils
+  - zip
+  - zstd
+  - openssh-server
+
+Any-profile package baseline:
+  - bind9-dnsutils
+  - build-essential
+  - ca-certificates
+  - curl
+  - duf
+  - ethtool
+  - git
+  - gzip
+  - htop
+  - jq
+  - libatomic1
+  - lsof
+  - make
+  - mtr-tiny
+  - ncdu
+  - netcat-openbsd
+  - openssl
+  - procps
+  - psmisc
   - ripgrep
+  - rsync
+  - strace
+  - sudo
+  - tar
+  - tcpdump
+  - tmux
+  - traceroute
+  - tree
+  - unzip
+  - vim
+  - wget
+  - xz-utils
+  - zip
+  - zstd
+  - git-lfs
+  - rclone
+  - shellcheck
+  - shfmt
 
 Portable tools:
   Managed by the pinned Mise configuration after ChezMoi enrollment.
@@ -174,6 +238,53 @@ EOF
 ) > "$NATIVE_BASELINE"
 
 pass "Production preview baseline"
+
+# Reject invalid native package catalogs before reconciliation.
+for defect in missing header scope duplicate identifier empty; do
+    reset_fixture
+
+    catalog="$FIXTURE/scripts/native-packages.tsv"
+
+    case "$defect" in
+        missing)
+            rm -- "$catalog"
+            expected="native package catalog is unavailable"
+            ;;
+        header)
+            printf 'invalid\tpackage\n' > "$catalog"
+            expected="invalid native package catalog"
+            ;;
+        scope)
+            printf 'unknown\tfixture-tool\n' >> "$catalog"
+            expected="invalid native package catalog"
+            ;;
+        duplicate)
+            printf 'named\tjq\n' >> "$catalog"
+            expected="invalid native package catalog"
+            ;;
+        identifier)
+            printf 'common\tbad;token\n' >> "$catalog"
+            expected="invalid native package catalog"
+            ;;
+        empty)
+            printf 'scope\tpackage\n' > "$catalog"
+            expected="invalid native package catalog"
+            ;;
+    esac
+
+    run_installer
+    require_status 1
+
+    grep -Fq "$expected" "$OUTPUT" "$ERROR" ||
+        fail "Missing catalog rejection diagnostic: $defect"
+
+    if grep -Fq "No changes were made." "$OUTPUT"; then
+        fail "Invalid catalog reported successful preview: $defect"
+    fi
+
+    pass "Native package catalog rejects $defect"
+done
+
 
 # 2. Missing presentation library.
 reset_fixture
@@ -474,7 +585,8 @@ pass "Partial rendering failure native recovery"
 
 # 23. Runtime versions and package inventory come from installer constants.
 reset_fixture
-sed -i 's/^MISE_VERSION=.*/MISE_VERSION="fixture-mise"/;s/^CHEZMOI_VERSION=.*/CHEZMOI_VERSION="fixture-chezmoi"/;s/^build-essential$/fixture-package/' "$FIXTURE/install.sh"
+sed -i 's/^MISE_VERSION=.*/MISE_VERSION="fixture-mise"/;s/^CHEZMOI_VERSION=.*/CHEZMOI_VERSION="fixture-chezmoi"/' "$FIXTURE/install.sh"
+sed -i 's/^common\tbuild-essential$/common\tfixture-package/' "$FIXTURE/scripts/native-packages.tsv"
 run_installer
 require_enhanced
 grep -Eq '^  Mise target[[:space:]]+fixture-mise$' "$OUTPUT" || fail "Mise pin not propagated"

@@ -15,7 +15,8 @@ Application declarations are separated from configuration rendering and host-spe
 | Configuration rendering and deployment | ChezMoi |
 | Host identity and platform policy | Host catalog |
 | Host palettes and semantic colors | Theme catalog |
-| System packages and services | Native OS or platform vendor |
+| Native package enrollment | Native package catalog |
+| System package versions and services | Native OS or platform vendor |
 
 Forgejo remains the authoritative repository. GitHub is a public mirror.
 
@@ -30,6 +31,135 @@ Forgejo remains the authoritative repository. GitHub is a public mirror.
 | `private_dot_config/mise/config.toml.tmpl` | Mise configuration renderer |
 | `.chezmoiignore.tmpl` | Application configuration exclusions |
 | `scripts/test-app-catalog.py` | Automated catalog validation |
+| `scripts/native-packages.tsv` | Native package enrollment policy |
+| `scripts/Audit-NovaLabsFleet.ps1` | Read-only fleet inventory |
+
+## Native package policy
+
+Native package enrollment is declared independently of the pinned
+Mise application catalog in `scripts/native-packages.tsv`.
+
+The tab-separated format requires no additional bootstrap parser
+dependencies and is consumed by both the installer and fleet auditor.
+
+| Scope | Enrollment |
+|---|---|
+| `common` | All managed Debian-family Linux profiles |
+| `any` | Additional general-purpose engineering tools |
+| `named` | Existing named-profile infrastructure prerequisites |
+| `deferred` | Inventory only; not automatically installed |
+
+The `any` profile provides the comprehensive general-purpose
+engineering environment.
+
+Named profiles retain their existing native infrastructure requirements.
+Generic non-Debian Linux prerequisites remain externally managed.
+OPNsense remains stage-only.
+
+Native package versions are maintained by the operating system package
+manager rather than exact-pinned by Mise.
+
+APT installation uses `--no-install-recommends`, `--no-upgrade`, and
+`--no-remove`. Necessary dependency changes may still occur.
+
+Native package reconciliation is not a replacement for regular
+operating system security updates or maintenance.
+
+Native package pruning is not supported. Applications outside the
+declared native baseline are preserved.
+
+Packages with unresolved service activation or scheduling behavior
+remain deferred until their installation lifecycle has been validated.
+
+The installer validates catalog structure, scope identifiers, package
+identifiers, duplicate declarations, and the presence of a common
+baseline before using the inventory.
+
+Both bootstrap preview implementations display package requirements
+from the same authoritative catalog.
+
+## Fleet inventory utility
+
+Run from PowerShell 7 or newer on the administration workstation:
+
+    .\scripts\Audit-NovaLabsFleet.ps1
+
+Inspect selected hosts:
+
+    .\scripts\Audit-NovaLabsFleet.ps1 -Targets zgx, proxmox
+
+Inspect selected native packages:
+
+    .\scripts\Audit-NovaLabsFleet.ps1 -Packages jq, rsync
+
+The utility connects through existing SSH aliases using
+noninteractive authentication.
+
+It reads the native package database and existing APT metadata
+without refreshing repositories, installing packages, requesting
+elevated privileges, or changing remote configuration.
+
+By default, it audits every native catalog entry, including deferred
+and profile-specific applications.
+
+Candidate version differences are reported separately from missing
+packages. Candidate availability does not establish that a package
+can be downloaded or safely installed.
+
+Optional JSON export uses `-JsonPath` and refuses to overwrite an
+existing report.
+
+The optional compliance mode evaluates the complete native and
+Mise inventories against the policy in the local Git checkout:
+
+    .\scripts\Audit-NovaLabsFleet.ps1 -Compliance
+
+Compliance mode requires Python 3.11 or newer on the administration
+workstation. It currently supports managed Debian-family Linux hosts.
+The OPNsense stage-only environment is outside its scope.
+
+The evaluator consumes `hosts.toml`, `apps.toml`, and
+`native-packages.tsv`. It considers profile eligibility, explicit
+exclusions, optional Docker enrollment and declared native scopes.
+
+Required Mise applications must be installed, active, requested at
+the exact catalog pin and resolve through an executable within their
+declared installation directory. Rustup's rustc shim is an explicit
+resolution exception.
+
+The evaluator does not launch an interactive remote shell or execute
+the audited applications. Mise executable selection is not equivalent
+to verifying actual interactive PATH precedence.
+
+Additional installed applications, deferred packages, APT candidate
+version differences and ZGX's externally managed btop remain
+informational rather than compliance failures.
+
+Host identity checks cover enrolled profile, hostname, distribution
+ID and architecture. Infrastructure marker files and service health
+remain separate live validation requirements.
+
+Compliance mode cannot be combined with `-Packages`, because an
+incomplete native inventory cannot establish full compliance.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Successful audit; compliant when compliance mode is requested |
+| 1 | Audit execution failure |
+| 2 | Successful audit with detected compliance drift |
+
+Compliance JSON reports use schema version 2. The default inventory
+mode retains schema version 1.
+
+The isolated policy regression suite is executed in Forgejo CI:
+
+    python3 scripts/fleet-compliance.py --self-test
+
+Remote SSH transport and actual host observations require separate
+live validation.
+
+Fleet reports are operational artifacts and should remain outside
+the source repository.
 
 ## Application schema
 
@@ -94,6 +224,133 @@ exclude_profiles = ["zgx"]
 The application backend identifier must be unique within the catalog.
 
 Do not commit floating version selectors such as `latest`, `stable`, or partial version numbers.
+
+## CLI productivity and engineering tools
+
+The CLI standardization initiative extends the existing portable
+application baseline with complementary productivity and engineering
+tools.
+
+| Application | Executable | Purpose | Enrollment |
+|---|---|---|---|
+| Delta | `delta` | Enhanced Git diff presentation | All managed Linux profiles |
+| Tealdeer | `tldr` | Concise command documentation | All managed Linux profiles |
+| yq (Mike Farah) | `yq` | YAML processing and transformation | All managed Linux profiles |
+| Zoxide | `zoxide` | Intelligent directory navigation | All managed Linux profiles |
+| Just | `just` | Command and task automation | `any` |
+| Hyperfine | `hyperfine` | Command performance benchmarking | `any` |
+
+All six applications use Aqua backends and exact version pins in
+`.chezmoidata/apps.toml`.
+
+These applications remain user-level tools. Their installation
+does not modify sudo PATH policy or authorize privileged execution.
+
+The native `cd` and `ls` commands remain available without
+replacement. Application enrollment is independent of optional
+shell and Git integration.
+
+### Cross-platform installation validation
+
+The six applications were validated with the existing pinned
+Mise version, `2026.8.9`, in isolated temporary environments.
+
+| Host | Architecture | Distribution | Installations | Executable smoke tests | Temporary size |
+|---|---|---|---|---|---|
+| OpsLab | AMD64 | Ubuntu 24.04.5 LTS | 6/6 | 6/6 | 47 MiB |
+| ZGX | ARM64 | Ubuntu 24.04.5 LTS | 6/6 | 6/6 | 42 MiB |
+| Docker | AMD64 | Ubuntu 22.04.5 LTS | 6/6 | 6/6 | 47 MiB |
+
+All eighteen executables resolved from the isolated Mise
+installation directories and matched the native architecture.
+
+Delta and Hyperfine used dynamically linked GNU/Linux binaries.
+The remaining four applications used statically linked or
+static-PIE binaries.
+
+Both dynamically linked applications passed executable smoke
+testing on the older Ubuntu 22.04 host.
+
+Mise reported checksum processing during all eighteen installations
+and successful Cosign verification for yq on all three hosts.
+Repository-managed cryptographic artifact pins remain outside
+the scope of this validation.
+
+No sudo, source compilation, architecture overrides, permanent
+application enrollment or ChezMoi reconciliation was required.
+
+These results establish backend compatibility, version availability
+and executable startup compatibility on the tested platforms.
+They do not establish full interactive functionality, shell
+integration, or fleet deployment acceptance.
+
+### Interactive CLI integration
+
+Zoxide is initialized after Mise activation and before Starship
+captures shell prompt hooks.
+
+Native `cd` is preserved. The `z` and `zi` commands provide
+directory navigation and interactive directory selection.
+
+Repeated initialization checks for the existing Zoxide hook
+before registering another one. Missing Zoxide does not prevent
+interactive shell startup.
+
+Starship initialization and history synchronization registration
+are guarded once per interactive shell.
+
+History synchronization is registered before Starship initializes.
+Shell reloads must not prepend history commands to an already
+active Starship prompt lifecycle.
+
+The initialization markers are not exported to child shells.
+
+Regression coverage independently checks prompt-hook equality,
+command exit status preservation, and continued history
+synchronization after reloading.
+
+Start a fresh Bash session after changing prompt initialization
+logic or upgrading the Starship executable.
+
+The shared `gdiff` function selects Delta for terminal output
+when the executable is available.
+
+Without Delta, or when standard output is redirected, `gdiff`
+uses native Git diff behavior. Arguments are forwarded unchanged.
+
+The default Git pager configuration is not modified.
+
+The interactive regression suite is available as:
+
+    python3 scripts/test-cli-shell.py
+
+Forgejo provisions exact-pinned Starship and Zoxide binaries
+with SHA-256 verification for the disposable AMD64 test environment.
+
+The suite exercises interactive Bash prompt status preservation,
+directory navigation, repeated initialization, unavailable Zoxide,
+and Git pager selection using isolated temporary environments.
+
+Git pager selection is tested with controlled executable fixtures.
+Full Delta rendering, actual Mise prompt-hook coexistence, and ARM64
+interactive shell behavior require separate live canary validation.
+
+Superfile Zoxide support remains unchanged pending native
+interactive validation.
+
+### Deferred applications
+
+Additional tools are evaluated against the existing native and
+portable baselines before enrollment.
+
+- Dust overlaps with native disk inspection tools and LSD listings.
+- Yazi overlaps with the existing managed Superfile installation.
+- HTTPie overlaps with curl, wget and jq workflows.
+- Direnv requires a separate shell integration and project trust review.
+- iperf3 and sysstat require native package lifecycle review.
+
+Deferral does not remove existing installations or prevent
+host-local use.
 
 ## Infrastructure TUI applications
 
