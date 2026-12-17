@@ -289,15 +289,28 @@ integration, or fleet deployment acceptance.
 Zoxide is initialized after Mise activation and before Starship
 captures shell prompt hooks.
 
-Native `cd` is preserved. The `z` and `zi` commands provide
-directory navigation and interactive directory selection.
+Native `cd` semantics are preserved. Mise may wrap the Bash
+builtin to support directory-change hooks. The `z` and `zi`
+commands provide directory navigation and interactive directory
+selection without replacing `cd`.
 
 Repeated initialization checks for the existing Zoxide hook
 before registering another one. Missing Zoxide does not prevent
 interactive shell startup.
 
-Starship initialization and history synchronization registration
-are guarded once per interactive shell.
+Mise activation, Starship initialization and history
+synchronization registration are guarded once per interactive
+shell.
+
+Mise is marked initialized only after successful activation.
+Missing Mise or unsuccessful activation does not set the marker.
+
+Repeated Mise activation after Starship has captured its prompt
+hooks can register another Mise hook outside the captured
+lifecycle. Shell reloads must preserve the original hook state
+instead of activating Mise again.
+
+Mise's existing prompt and directory-change hooks remain active.
 
 History synchronization is registered before Starship initializes.
 Shell reloads must not prepend history commands to an already
@@ -306,11 +319,39 @@ active Starship prompt lifecycle.
 The initialization markers are not exported to child shells.
 
 Regression coverage independently checks prompt-hook equality,
-command exit status preservation, and continued history
-synchronization after reloading.
+Starship pre-execution state, command exit status preservation,
+and continued history synchronization after three consecutive
+shell reloads.
+
+The real-Mise scenario additionally checks that exactly one
+Mise prompt hook exists at startup and that the initialization
+markers are not inherited by child shells.
 
 Start a fresh Bash session after changing prompt initialization
 logic or upgrading the Starship executable.
+
+#### Legacy shell initialization
+
+NovaLabs manages only its designated block within the user's
+`.bashrc`. Existing unmanaged initialization commands are not
+automatically removed.
+
+During production canary validation on ZGX, a legacy
+`starship init bash` invocation outside the managed block
+caused duplicate Starship initialization and incorrect command
+exit status reporting.
+
+The host-local migration correction removed only the confirmed
+redundant initialization after creating a recovery backup.
+Unrelated shell configuration and both existing Starship
+binaries were preserved.
+
+Inspect unmanaged shell startup files for redundant tool
+initialization before deploying to previously enrolled hosts.
+Back up local configuration before any targeted migration
+correction, and establish a fresh shell session afterward.
+
+Do not indiscriminately rewrite unmanaged `.bashrc` content.
 
 The shared `gdiff` function selects Delta for terminal output
 when the executable is available.
@@ -324,16 +365,19 @@ The interactive regression suite is available as:
 
     python3 scripts/test-cli-shell.py
 
-Forgejo provisions exact-pinned Starship and Zoxide binaries
-with SHA-256 verification for the disposable AMD64 test environment.
+Forgejo provisions exact-pinned Mise, Starship and Zoxide
+binaries with SHA-256 verification for the disposable AMD64
+test environment.
 
 The suite exercises interactive Bash prompt status preservation,
 directory navigation, repeated initialization, unavailable Zoxide,
-and Git pager selection using isolated temporary environments.
+and Git pager selection using isolated temporary environments,
+both with and without the real Mise runtime.
 
 Git pager selection is tested with controlled executable fixtures.
-Full Delta rendering, actual Mise prompt-hook coexistence, and ARM64
-interactive shell behavior require separate live canary validation.
+Full Delta rendering, ARM64 interactive shell behavior, and
+host-specific unmanaged configuration require separate live
+canary validation.
 
 Superfile Zoxide support remains unchanged pending native
 interactive validation.

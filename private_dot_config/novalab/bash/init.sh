@@ -28,10 +28,29 @@ do
 done
 
 # Activate the Mise-managed toolchain before resolving command aliases.
-if command -v mise >/dev/null 2>&1; then
-  eval "$(mise activate bash)"
-elif [[ -x "${HOME}/.local/bin/mise" ]]; then
-  eval "$("${HOME}/.local/bin/mise" activate bash)"
+# Starship captures existing prompt hooks during initialization.
+# Repeated Mise activation would register a second prompt hook outside
+# Starship's captured lifecycle.
+if [[ "${_novalab_mise_initialized:-0}" != 1 ]]; then
+  _novalab_mise_command=""
+
+  if command -v mise >/dev/null 2>&1; then
+    _novalab_mise_command=mise
+  elif [[ -x "${HOME}/.local/bin/mise" ]]; then
+    _novalab_mise_command="${HOME}/.local/bin/mise"
+  fi
+
+  if [[ -n "${_novalab_mise_command}" ]]; then
+    if _novalab_mise_init="$("${_novalab_mise_command}" activate bash)" &&
+      [[ -n "${_novalab_mise_init}" ]] &&
+      eval "${_novalab_mise_init}"
+    then
+      _novalab_mise_initialized=1
+    fi
+  fi
+
+  unset _novalab_mise_command
+  unset _novalab_mise_init
 fi
 
 # Expose the canonical NovaLabs host profile to the interactive environment.

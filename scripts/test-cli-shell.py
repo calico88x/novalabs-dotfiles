@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise real Zoxide and Starship integration in isolated Bash PTYs."""
+"""Exercise real Mise, Zoxide and Starship integration in isolated Bash PTYs."""
 
 import fcntl
 import os
@@ -50,6 +50,34 @@ def check_versions():
         )
 
         print(f"PASS: pinned {name} {version}")
+
+
+    installer = (ROOT / "install.sh").read_text(encoding="utf-8")
+
+    pin = re.search(
+        r"""^MISE_VERSION=["']?([^"'\s]+)""",
+        installer,
+        re.MULTILINE,
+    )
+
+    require(pin is not None, "Unable to resolve pinned Mise version")
+
+    result = subprocess.run(
+        ["mise", "--version"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+    )
+
+    version = result.stdout.split()[0]
+
+    require(
+        version == pin.group(1).removeprefix("v"),
+        f"Mise: unexpected version {version}",
+    )
+
+    print(f"PASS: pinned Mise {version}")
 
 
 class InteractiveShell:
@@ -143,7 +171,14 @@ def make_executable(path, content):
     path.chmod(0o755)
 
 
-def test_shell(workspace):
+def test_shell(workspace, with_mise):
+    workspace.mkdir()
+
+    print(
+        "\n=== Interactive shell: "
+        + ("with real Mise" if with_mise else "without Mise")
+        + " ==="
+    )
     home = workspace / "home"
     home.mkdir()
 
@@ -191,10 +226,37 @@ def test_shell(workspace):
 
     rcfile = home / ".bashrc"
 
-    rcfile.write_text(
-        f"source {shlex.quote(str(BASH_DIR / 'init.sh'))}\n",
-        encoding="utf-8",
-    )
+    def write_rcfile(with_zoxide=True):
+        unavailable = []
+
+        if not with_mise:
+            unavailable.append("mise")
+
+        if not with_zoxide:
+            unavailable.append("zoxide")
+
+        wrapper = ""
+
+        if unavailable:
+            condition = " || ".join(
+                f'[[ "$*" == "-v {name}" ]]'
+                for name in unavailable
+            )
+
+            wrapper = (
+                "command() {\n"
+                f"  if {condition}; then return 1; fi\n"
+                '  builtin command "$@"\n'
+                "}\n"
+            )
+
+        rcfile.write_text(
+            wrapper
+            + f"source {shlex.quote(str(BASH_DIR / 'init.sh'))}\n",
+            encoding="utf-8",
+        )
+
+    write_rcfile()
 
     env = {
         "HOME": str(home),
@@ -204,6 +266,12 @@ def test_shell(workspace):
         "XDG_CONFIG_HOME": str(home / ".config"),
         "XDG_DATA_HOME": str(home / ".local/share"),
         "XDG_CACHE_HOME": str(home / ".cache"),
+        "XDG_STATE_HOME": str(home / ".local/state"),
+        "MISE_CONFIG_DIR": str(workspace / "mise-config"),
+        "MISE_DATA_DIR": str(workspace / "mise-data"),
+        "MISE_CACHE_DIR": str(workspace / "mise-cache"),
+        "MISE_STATE_DIR": str(workspace / "mise-state"),
+        "MISE_SYSTEM_CONFIG_DIR": str(workspace / "mise-system"),
         "STARSHIP_CONFIG": str(config),
         "STARSHIP_CACHE": str(workspace / "starship-cache"),
         "_ZO_DATA_DIR": str(workspace / "zoxide-data"),
@@ -220,11 +288,47 @@ def test_shell(workspace):
         check_status(shell, "(exit 127)", 127)
         check_status(shell, "true", 0)
 
-        check_status(
-            shell,
-            '[[ "$(type -t cd)" == builtin ]]',
-            0,
-        )
+        if with_mise:
+            check_status(
+                shell,
+                "declare -F _mise_hook_prompt_command >/dev/null",
+                0,
+            )
+            check_status(shell, "builtin cd .", 0)
+
+            check_status(
+                shell,
+                '[[ "${_novalab_mise_initialized:-0}" == 1 ]]',
+                0,
+            )
+
+            # Independently require exactly one Mise prompt hook.
+            # Hook equality alone cannot detect duplicates at startup.
+            check_status(
+                shell,
+                'hooks="${PROMPT_COMMAND-};${STARSHIP_PROMPT_COMMAND-}"; '
+                '[[ "$hooks" == *"_mise_hook_prompt_command"* && '
+                '"${hooks#*_mise_hook_prompt_command}" '
+                '!= *"_mise_hook_prompt_command"* ]]',
+                0,
+            )
+        else:
+            check_status(
+                shell,
+                "! declare -F _mise_hook_prompt_command >/dev/null",
+                0,
+            )
+
+            check_status(
+                shell,
+                '[[ "${_novalab_mise_initialized:-0}" != 1 ]]',
+                0,
+            )
+            check_status(
+                shell,
+                '[[ "$(type -t cd)" == builtin ]]',
+                0,
+            )
 
         check_status(shell, "declare -F z zi >/dev/null", 0)
 
@@ -245,8 +349,18 @@ def test_shell(workspace):
 
         print("PASS: native cd and Zoxide navigation")
 
+        # A child shell must independently initialize its own hooks.
+        check_status(
+            shell,
+            "bash --noprofile --norc -c "
+            "'[[ -z ${_novalab_mise_initialized+x} && "
+            "-z ${_novalab_starship_initialized+x} && "
+            "-z ${_novalab_history_sync_initialized+x} ]]'",
+            0,
+        )
+
         snapshot = (
-            'declare -p PROMPT_COMMAND STARSHIP_PROMPT_COMMAND '
+            'declare -p PS0 PROMPT_COMMAND STARSHIP_PROMPT_COMMAND '
             '2>/dev/null || :'
         )
 
@@ -255,7 +369,8 @@ def test_shell(workspace):
         )
 
         check_status(shell, f'before="$({snapshot})"', 0)
-        check_status(shell, "reload_shell", 0)
+        for _ in range(3):
+            check_status(shell, "reload_shell", 0)
 
         after_hooks = shell.command(
             snapshot + "; trap -p DEBUG"
@@ -354,14 +469,7 @@ def test_shell(workspace):
     print("PASS: noninteractive Git output preserved")
 
     # Simulate failed Zoxide discovery without hiding other tools.
-    rcfile.write_text(
-        'command() {\n'
-        '  if [[ "$*" == "-v zoxide" ]]; then return 1; fi\n'
-        '  builtin command "$@"\n'
-        '}\n'
-        f"source {shlex.quote(str(BASH_DIR / 'init.sh'))}\n",
-        encoding="utf-8",
-    )
+    write_rcfile(with_zoxide=False)
 
     shell = InteractiveShell(rcfile, env, home)
 
@@ -387,7 +495,10 @@ def main():
     check_versions()
 
     with tempfile.TemporaryDirectory(prefix="novalabs-cli-shell-") as temp:
-        test_shell(Path(temp))
+        workspace = Path(temp)
+
+        test_shell(workspace / "without-mise", with_mise=False)
+        test_shell(workspace / "with-mise", with_mise=True)
 
     print("PASS: CLI shell integration regression")
 
